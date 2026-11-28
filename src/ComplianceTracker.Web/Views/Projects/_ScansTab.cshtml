@@ -11,7 +11,8 @@
    and form .sbom-as-evidence (requirementId); #sbom-components rows .sbom-component (data-name) with .component-version,
    .component-purl, .component-license and .component-findings; form #search-components (q). *@
 @using ComplianceTracker.Domain.Scanning
-@model ProjectDetailsViewModel
+@* US-233: its own loader *@
+@model ScansTabViewModel
 @{
     var project = Model.Project;
     var scans = Model.Scans;

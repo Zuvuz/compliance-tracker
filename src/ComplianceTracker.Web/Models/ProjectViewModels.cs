@@ -315,12 +315,8 @@ namespace ComplianceTracker.Web.Models
         // US-132: the reports of this project waiting for the member's signature (Overview)
         public IReadOnlyList<string> WaitingForSignature { get; init; } = [];
 
-        // US-078: the Scans tab, and the Overview's count of open high and critical findings
+        // US-078: the Overview's count of open high and critical findings (the Scans tab has its own model, US-233)
         public Application.Scanning.ScanOverview? Scans { get; init; }
-
-        // US-079: the SBOM section of the Scans tab, and the search in its components
-        public Application.Scanning.SbomOverview? Sboms { get; init; }
-        public string? SbomFilter { get; init; }
 
         // US-071: the gate to the project's next phase, on the Overview
         public Domain.Projects.PhaseGate? NextGate { get; init; }
@@ -337,17 +333,9 @@ namespace ComplianceTracker.Web.Models
         // US-134: the project's and the organisation's audits, for the header's certificate badge and the Overview
         public Application.Audits.AuditOverview? Audits { get; init; }
 
-        // US-107 R3: the organisation's GitHub Projects to choose from
-        public IReadOnlyList<Application.WorkItems.GitHubProjectInfo> GitHubProjectChoices { get; init; } = [];
-
         // US-159: what stands behind each risk, for the Overview's counts
         public IReadOnlyDictionary<Guid, Application.Risks.RiskBacking> RiskBacking { get; init; } = new Dictionary<Guid, Application.Risks.RiskBacking>();
         public DateTime Now { get; init; }
-
-        // US-032: the project's requirement specifications with their versions (User stories tab)
-        public IReadOnlyList<RequirementDocument> Documents { get; init; } = [];
-
-        public WorkItemsViewModel WorkItemsSection => new(Project, WorkItems, Compliance, Documents);
 
         // The name of a member, or "System" for what the tracker did by itself (US-018 R6)
         public string NameOf(Guid? userId)

@@ -127,6 +127,7 @@ namespace ComplianceTracker.Specs.StepDefinitions
                 ["Link"] = $"/Projects/Details/{id}/link?show=all", // US-220
                 ["Risks"] = $"/Projects/Details/{id}/risks",
                 ["Work items"] = $"/Projects/Details/{id}/product-requirements",
+                ["Scans"] = $"/Projects/Details/{id}/scans", // US-233
                 ["Reports"] = $"/Projects/Details/{id}/reports",
                 ["Reports check"] = $"/Projects/Details/{id}/reports?check=1", // US-234: the audit package's check
                 ["Project activity"] = $"/Projects/Details/{id}/activity",

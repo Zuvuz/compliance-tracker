@@ -116,6 +116,8 @@ namespace ComplianceTracker.Application
             services.AddScoped<Projects.Tabs.IProjectTabLoader<Projects.Tabs.FrameworksTabRequest, Projects.Tabs.FrameworksTabDto>, Projects.Tabs.FrameworksTabLoader>();
             services.AddScoped<Projects.Tabs.IProjectTabLoader<Projects.Tabs.Nis2ScopeTabRequest, Projects.Tabs.Nis2ScopeTabDto>, Projects.Tabs.Nis2ScopeTabLoader>();
             services.AddScoped<Projects.Tabs.IProjectTabLoader<Projects.Tabs.SecurityEventsTabRequest, Projects.Tabs.SecurityEventsTabDto>, Projects.Tabs.SecurityEventsTabLoader>();
+            services.AddScoped<Projects.Tabs.IProjectTabLoader<Projects.Tabs.ScansTabRequest, Projects.Tabs.ScansTabDto>, Projects.Tabs.ScansTabLoader>(); // US-233
+            services.AddScoped<Projects.Tabs.IProjectTabLoader<Projects.Tabs.ProductRequirementsTabRequest, Projects.Tabs.ProductRequirementsTabDto>, Projects.Tabs.ProductRequirementsTabLoader>();
             services.AddScoped<ClassificationService>(); // US-026
             services.AddScoped<Security.SecurityEventService>(); // US-073
 

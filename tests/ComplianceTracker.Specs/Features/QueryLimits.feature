@@ -43,6 +43,8 @@ Feature: Each page has a limit on database queries
     # (?check=1) gets a limit of its own: 68.
     # US-230: the small tabs have their own loaders and read only what they show: Project activity 14 -> 11. The
     # Frameworks tab, Suggestions and Security events get limits of their own: 11, 34 and 13.
+    # US-233: the Scans and Product requirements tabs have their own loaders (Work items stays within 31). The Scans tab
+    # gets a limit of its own: 34.
     Then each page stays within its limit and does not grow with the data:
       | Page                  | Limit |
       | Home                  | 35    |
@@ -55,6 +57,7 @@ Feature: Each page has a limit on database queries
       | Link                  | 35    |
       | Risks                 | 18    |
       | Work items            | 31    |
+      | Scans                 | 34    |
       | Reports               | 31    |
       | Reports check         | 68    |
       | Project activity      | 11    |
