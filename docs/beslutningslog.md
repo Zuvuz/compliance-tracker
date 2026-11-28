@@ -2895,6 +2895,8 @@ Beslutninger truffet under arbejdet med [domænemodellen](domaenemodel.md). Hver
   - **Adgangsloggen:** besøget skrives af controlleren som sit eget kald, efter at fanen er hentet. Så skriver loaderne aldrig, og en side, der ikke findes, bliver ikke et besøg.
   - **Gradvis flytning:** `ProjectPage(Shell, Partial, Content)` er sidens model. En fane uden handler kører den gamle kode med `ProjectDetailsViewModel`, indtil US-235 fjerner den.
   - **Uændret opførsel:** samme adresser, samme HTML, og forespørgselsgrænserne må ikke gå op. Risks-fanen er mønsteret. Den henter ikke længere rammer og user stories, som den aldrig viste.
+  - **Besøg på et enkelt bevis (US-231):** handleren kan returnere et `ProjectTabVisit`, som controlleren logger i stedet for fanen. "Set af" bliver dermed ved med at virke uden at loaderen skriver.
+  - **Afsluttet (US-235):** alle faner har en handler, `ProjectDetailsViewModel` er fjernet, og en fane uden handler giver 404. `Details` har nu kun to services: skallen og registeret.
 - **Begrundelse:** `Details` var én metode med 24 injicerede services, som kendte alle faner. Hver fanes data kunne hverken ændres eller testes for sig.
 - **Fravalgt:**
   - at hente faner med fetch uden genindlæsning

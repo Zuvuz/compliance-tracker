@@ -82,6 +82,28 @@ public class ProjectTabRegistryTests
         }
     }
 
+    // US-235 R5: every tab of a project and of the organisation area has its handler, so the page needs no other code
+    [Fact]
+    public void Every_tab_of_both_pages_has_a_handler()
+    {
+        var registry = new ProjectTabRegistry(typeof(IProjectTab).Assembly.GetTypes()
+            .Where(t => typeof(IProjectTab).IsAssignableFrom(t) && t is { IsInterface: false, IsAbstract: false })
+            .Select(t => (IProjectTab)Activator.CreateInstance(t, t.GetConstructors().Single().GetParameters().Select(_ => (object?)null).ToArray())!));
+
+        Assert.All(ProjectTabs.All, tab => Assert.NotNull(registry.Find(tab.Slug, organisationArea: false)));
+        Assert.All(ProjectTabs.OrganisationArea, tab => Assert.NotNull(registry.Find(tab.Slug, organisationArea: true)));
+    }
+
+    // US-235 R4: the Overview is two handlers, one per page
+    [Fact]
+    public void The_project_and_the_organisation_area_have_their_own_Overview()
+    {
+        var registry = new ProjectTabRegistry([new OverviewProjectTab(null!), new OrganisationOverviewProjectTab(null!)]);
+
+        Assert.IsType<OverviewProjectTab>(registry.Find(ProjectTabs.Overview, organisationArea: false));
+        Assert.IsType<OrganisationOverviewProjectTab>(registry.Find(ProjectTabs.Overview, organisationArea: true));
+    }
+
     // ---------------------------------------------------------- The address
 
     [Fact]
