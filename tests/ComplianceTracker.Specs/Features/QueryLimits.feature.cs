@@ -223,8 +223,11 @@ namespace ComplianceTracker.Specs.Features
                             "Evidence",
                             "36"});
                 table1.AddRow(new string[] {
+                            "Evidence piece",
+                            "38"});
+                table1.AddRow(new string[] {
                             "Link",
-                            "57"});
+                            "35"});
                 table1.AddRow(new string[] {
                             "Risks",
                             "18"});
@@ -249,7 +252,7 @@ namespace ComplianceTracker.Specs.Features
                 table1.AddRow(new string[] {
                             "ISMS",
                             "17"});
-#line 40
+#line 42
     await testRunner.ThenAsync("each page stays within its limit and does not grow with the data:", ((string)(null)), table1, "Then ");
 #line hidden
             }

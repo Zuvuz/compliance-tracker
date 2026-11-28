@@ -159,14 +159,11 @@ namespace ComplianceTracker.Web.Controllers
             string? from, string? to, string? group, string? user, string? sort, string? page,
             // US-079: the SBOM version shown on the Scans tab
             string? sbom,
-            // US-220: the Link tab's searches of its middle and right columns (q searches the requirements)
-            string? sq, string? eq,
             [FromServices] Application.Projects.Tabs.ProjectShellQuery shellQuery,
             [FromServices] ProjectTabRegistry tabs,
             [FromServices] ClassificationService classifications,
             [FromServices] Application.Projects.GapFinder gapFinder,
             [FromServices] Application.Security.SecurityEventQueries securityEventQueries,
-            [FromServices] EvidenceQueries evidenceQueries,
             [FromServices] Application.WorkItems.DefinitionOfDoneService doneAudit,
             [FromServices] IEvidenceRepository evidenceRepository,
             [FromServices] Application.Scanning.ScanService scans,
@@ -217,7 +214,18 @@ namespace ComplianceTracker.Web.Controllers
                     return NotFound();
                 }
 
-                await StartTabVisitAsync(shellView, cancellationToken);
+                // US-219 R1, R5: opening one piece of evidence is a visit of the piece, with who has seen it
+                if (view.Visit is { } visit)
+                {
+                    await this.StartVisitAsync(id, visit.Kind, visit.ItemId, activeTab, visit.Title, cancellationToken);
+                    await this.ShowSeenByAsync(visit.Kind, visit.ItemId, cancellationToken);
+                    await this.ShowWhoIsHereAsync(id, activeTab, cancellationToken);
+                }
+                else
+                {
+                    await StartTabVisitAsync(shellView, cancellationToken);
+                }
+
                 return View(new ProjectPage(shellView, view.Partial, view.Model));
             }
 
@@ -230,16 +238,11 @@ namespace ComplianceTracker.Web.Controllers
                 ? await _projects.SearchActivityAsync(id, activityQuery, cancellationToken)
                 : null;
 
-            // Requirements and links: the overview's summary and the user stories' requirements (the Compliance tab has its
-            // own loader, US-232). US-129: the Reports tab, for which reports can be made.
+            // Requirements and links: the overview's summary and the user stories' requirements (the Compliance and Link
+            // tabs have their own loaders, US-232, US-231). US-129: the Reports tab, for which reports can be made.
             var compliance = activeTab is ProjectTabs.Overview or ProjectTabs.ProductRequirements or ProjectTabs.Scans
-                or ProjectTabs.Reports or ProjectTabs.Link
+                or ProjectTabs.Reports
                 ? await _complianceQueries.ForProjectAsync(id, cancellationToken)
-                : null;
-
-            // US-059: the Evidence tab, and the evidence the Link tab links
-            var evidenceTab = activeTab is ProjectTabs.Evidence or ProjectTabs.Link
-                ? await evidenceQueries.ForProjectAsync(id, cancellationToken)
                 : null;
 
             // US-048 R3: the overview counts the risks
@@ -274,39 +277,11 @@ namespace ComplianceTracker.Web.Controllers
                 ? Application.Risks.RiskBackings.For(allRisks, Application.Risks.ProjectLinks.From(compliance))
                 : new Dictionary<Guid, Application.Risks.RiskBacking>();
 
-            // US-154: one piece of evidence on its own address; an unknown id is "not found"
-            if (activeTab is ProjectTabs.Evidence && sub is not null
-                && !(Guid.TryParse(sub, out var evidenceId) && evidenceTab?.Evidence.Any(e => e.Evidence.Id == evidenceId) == true))
-            {
-                return NotFound();
-            }
-
-            // US-220: the Link tab; an unknown framework or requirement is "not found", like on the Compliance tab
-            var linkPage = activeTab is ProjectTabs.Link && compliance is { Frameworks.Count: > 0 }
-                ? LinkPage.Build(compliance, evidenceTab?.Evidence.Where(e => !e.IsExpired).Select(e => e.Evidence).ToList() ?? [], sub, req, show, q, sq, eq)
-                : null;
-            if (activeTab is ProjectTabs.Link && compliance is { Frameworks.Count: > 0 }
-                && (linkPage is null || (RequirementPages.Clean(req) is not null && linkPage.Chosen is null)))
-            {
-                return NotFound();
-            }
-
             // US-071, US-047: the gate and the checklist from one look-up
             var overview = activeTab is ProjectTabs.Overview ? await phaseGates.OverviewAsync(id, cancellationToken) : (null, null);
 
-            // US-219 R1: opening a tab, or one piece of evidence, is a visit; R3: who else is here now
-            if (activeTab is ProjectTabs.Evidence && Guid.TryParse(sub, out var openedEvidence)
-                && evidenceTab?.Evidence.FirstOrDefault(e => e.Evidence.Id == openedEvidence) is { } opened)
-            {
-                var place = project.IsOrganisationArea ? "Organisation" : project.Name;
-                await this.StartVisitAsync(id, Domain.ActivityLog.VisitKind.Evidence, openedEvidence, activeTab, $"Evidence: {opened.Evidence.Title} ({place})", cancellationToken);
-                await this.ShowSeenByAsync(Domain.ActivityLog.VisitKind.Evidence, openedEvidence, cancellationToken);
-                await this.ShowWhoIsHereAsync(id, activeTab, cancellationToken);
-            }
-            else
-            {
-                await StartTabVisitAsync(shellView, cancellationToken);
-            }
+            // US-219 R1: opening a tab is a visit; R3: who else is here now
+            await StartTabVisitAsync(shellView, cancellationToken);
 
             return View(new ProjectPage(shellView, null, new ProjectDetailsViewModel(
                 project,
@@ -333,12 +308,10 @@ namespace ComplianceTracker.Web.Controllers
                 ActivityQuery = activityQuery,
                 ActivityIgnored = activityIgnored,
                 Compliance = compliance,
-                EvidenceTab = evidenceTab,
                 Sub = sub,
                 AuditReadiness = activeTab == ProjectTabs.Reports && check == "1" ? await readiness.CheckAsync(id, frameworks, cancellationToken) : null, // US-178
                 AuditorGrants = activeTab == ProjectTabs.Reports ? await auditorAccess.ForProjectAsync(id, cancellationToken) : [], // US-182
                 Gaps = activeTab == ProjectTabs.Suggestions ? await gapFinder.ForProjectAsync(id, cancellationToken) : null,
-                LinkPage = linkPage,
                 AllRisks = allRisks,
                 Classifications = classified,
                 SecurityEvents = securityEvents,

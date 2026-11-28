@@ -11,7 +11,8 @@
    .evidence-group-count, .evidence-group-waiting and .evidence-group-expired. *@
 @using ComplianceTracker.Application.Compliance
 @inject ComplianceTracker.Application.Ai.IAiLimits AiLimits
-@model ProjectDetailsViewModel
+@* US-231: its own loader *@
+@model EvidenceTabViewModel
 @{
     var project = Model.Project;
     var tab = Model.EvidenceTab;

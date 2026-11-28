@@ -9,7 +9,8 @@
    (data-code, data-mark, data-covered, aria-current on the chosen one), a.link-filter (data-filter, .active),
    #no-link-requirements, #link-stories and #link-evidence with li.link-item (data-title, data-state = linked | suggested |
    other), forms .link-unlink, .link-link, .link-approve, .link-reject, #link-not-applicable, .link-more, #link-upload. *@
-@model ProjectDetailsViewModel
+@* US-231: its own loader *@
+@model LinkTabViewModel
 @using ComplianceTracker.Application.Compliance
 @{
     var project = Model.Project;

@@ -290,12 +290,11 @@ namespace ComplianceTracker.Web.Models
         public Application.ActivityLog.ActivityLogQuery ActivityQuery { get; init; } = new();
         public IReadOnlyList<string> ActivityIgnored { get; init; } = [];
 
-        // US-019: the project's requirements, for the Overview, the Link, Scans, Reports and User stories tabs (the
+        // US-019: the project's requirements, for the Overview, Scans, Reports and User stories tabs (the
         // Compliance tab has its own model since US-232: ComplianceTabViewModel)
         public ProjectCompliance? Compliance { get; init; }
 
-        // US-059: the Evidence tab, and the Link tab's evidence; Sub: the sub-page in the address
-        public EvidenceTab? EvidenceTab { get; init; }
+        // The sub-page in the address (the Evidence and Link tabs have their own models since US-231)
         public string? Sub { get; init; }
 
         // US-178: the audit package's check, when asked for on the Reports tab
@@ -303,9 +302,6 @@ namespace ComplianceTracker.Web.Models
 
         // US-119: the gaps on the Suggestions tab
         public Application.Projects.GapsView? Gaps { get; init; }
-
-        // US-220: the Link tab's three columns; null on the other tabs
-        public LinkPage? LinkPage { get; init; }
 
         // US-048 R3: the project's risks, for the Overview's counts (the Risks tab has its own model since US-229:
         // RiskTabViewModel)
