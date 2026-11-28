@@ -2,7 +2,8 @@
    Ids used by the tests: #nis2-result (data-result), #nis2-reason, form#nis2-scope-check, #nis2-history rows. *@
 @using ComplianceTracker.Domain.Organizations
 @using ComplianceTracker.Application.Organizations
-@model ProjectDetailsViewModel
+@* US-230: its own loader *@
+@model Nis2ScopeTabViewModel
 @{
     var area = Model.OrganisationArea!;
     var latest = area.Latest;
@@ -43,7 +44,7 @@
             The result is a guide from Art. 2 and 3 of the directive; the authority decides in the end.</p>
     }
 
-    <partial name="_Nis2Toggle" model="Model" />
+    <partial name="_Nis2Toggle" model="Model.Toggle" />
 
     @if (canDecide)
     {

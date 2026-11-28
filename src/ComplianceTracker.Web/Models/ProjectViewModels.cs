@@ -285,11 +285,6 @@ namespace ComplianceTracker.Web.Models
         public Application.Organizations.OrganisationAreaView? OrganisationArea { get; init; }
         public IReadOnlyList<ActivityLogEntry> Activity { get; init; } = [];
 
-        // US-101: the Activity tab's page of entries, the filters behind it, and filters that were ignored (R9)
-        public Application.ActivityLog.ActivityLogPage? ActivityPage { get; init; }
-        public Application.ActivityLog.ActivityLogQuery ActivityQuery { get; init; } = new();
-        public IReadOnlyList<string> ActivityIgnored { get; init; } = [];
-
         // US-019: the project's requirements, for the Overview, Scans, Reports and User stories tabs (the
         // Compliance tab has its own model since US-232: ComplianceTabViewModel)
         public ProjectCompliance? Compliance { get; init; }
@@ -297,8 +292,6 @@ namespace ComplianceTracker.Web.Models
         // The sub-page in the address (the Evidence and Link tabs have their own models since US-231)
         public string? Sub { get; init; }
 
-        // US-119: the gaps on the Suggestions tab
-        public Application.Projects.GapsView? Gaps { get; init; }
 
         // US-048 R3: the project's risks, for the Overview's counts (the Risks tab has its own model since US-229:
         // RiskTabViewModel)
@@ -381,30 +374,39 @@ namespace ComplianceTracker.Web.Models
                 : $"{WorkItems.Count} user stor{(WorkItems.Count == 1 ? "y" : "ies")}, {WorkItems.Count(w => w.State == WorkItemState.Open)} open";
 
         // The project's frameworks, in alphabetical order
-        public IReadOnlyList<ProjectFrameworkRow> Frameworks { get; } = Project.Frameworks
-            .Select(link =>
-            {
-                var framework = AvailableFrameworks.FirstOrDefault(f => f.Id == link.FrameworkId);
-                var version = framework?.Versions.FirstOrDefault(v => v.Id == link.FrameworkVersionId);
-                return framework is null || version is null ? null : new ProjectFrameworkRow(framework, version, link, Today);
-            })
-            .OfType<ProjectFrameworkRow>()
-            .OrderBy(r => r.Framework.Name)
-            .ToList();
+        public IReadOnlyList<ProjectFrameworkRow> Frameworks { get; } = FrameworkChoices.Rows(Project, AvailableFrameworks, Today);
+
+    }
+
+    // US-230: the project's frameworks and the ones it can still use, shared by the Frameworks tab, the Compliance tab and
+    // the Overview's summary
+    public static class FrameworkChoices
+    {
+        // The project's frameworks with the version each uses, in alphabetical order
+        public static IReadOnlyList<ProjectFrameworkRow> Rows(Project project, IReadOnlyList<Framework> available, DateOnly today)
+            => project.Frameworks
+                .Select(link =>
+                {
+                    var framework = available.FirstOrDefault(f => f.Id == link.FrameworkId);
+                    var version = framework?.Versions.FirstOrDefault(v => v.Id == link.FrameworkVersionId);
+                    return framework is null || version is null ? null : new ProjectFrameworkRow(framework, version, link, today);
+                })
+                .OfType<ProjectFrameworkRow>()
+                .OrderBy(r => r.Framework.Name)
+                .ToList();
+
+        // The frameworks that can still be added (the project uses each framework at most once, R3), that have an active
+        // version (US-007), and of the right level (US-142 R2: organisation-level ones only in the organisation area)
+        public static IEnumerable<Framework> CanBeAdded(Project project, IEnumerable<Framework> available, DateOnly today)
+            => available.Where(f => project.FrameworkInUse(f.Id) is null && OfLevel(project, f, today));
 
         // US-164 R1, R3: the built-in frameworks not switched on yet, for members who may switch them on
-        public IReadOnlyList<Framework> NotSwitchedOn { get; init; } = [];
+        public static IEnumerable<Framework> CanBeSwitchedOnAndAdded(Project project, IEnumerable<Framework> notSwitchedOn, DateOnly today)
+            => notSwitchedOn.Where(f => OfLevel(project, f, today));
 
-        public IEnumerable<Framework> CanBeSwitchedOnAndAdded
-            => NotSwitchedOn.Where(f => f.CurrentVersion(Today) is not null
-                && f.Level == (Project.IsOrganisationArea ? FrameworkLevel.Organisation : FrameworkLevel.Product));
-
-        // The frameworks that can still be added (the project uses each framework at most once, R3),
-        // and that have an active version (US-007)
-        // US-142 R2: only frameworks of the right level (organisation-level ones only in the organisation area)
-        public IEnumerable<Framework> CanBeAdded
-            => AvailableFrameworks.Where(f => Project.FrameworkInUse(f.Id) is null && f.CurrentVersion(Today) is not null
-                && f.Level == (Project.IsOrganisationArea ? FrameworkLevel.Organisation : FrameworkLevel.Product));
+        private static bool OfLevel(Project project, Framework framework, DateOnly today)
+            => framework.CurrentVersion(today) is not null
+               && framework.Level == (project.IsOrganisationArea ? FrameworkLevel.Organisation : FrameworkLevel.Product);
     }
 
     // One line in the organisation overview: a framework version and the projects using it (US-011 R5)

@@ -111,6 +111,11 @@ namespace ComplianceTracker.Application
             services.AddScoped<Projects.Tabs.IProjectTabLoader<EvidenceTabRequest, EvidenceTabDto>, EvidenceTabLoader>(); // US-231
             services.AddScoped<Projects.Tabs.IProjectTabLoader<LinkTabRequest, LinkTabDto>, LinkTabLoader>();
             services.AddScoped<Projects.Tabs.IProjectTabLoader<Reports.ReportsTabRequest, Reports.ReportsTabDto>, Reports.ReportsTabLoader>(); // US-234
+            services.AddScoped<Projects.Tabs.IProjectTabLoader<Projects.Tabs.ActivityTabRequest, Projects.Tabs.ActivityTabDto>, Projects.Tabs.ActivityTabLoader>(); // US-230
+            services.AddScoped<Projects.Tabs.IProjectTabLoader<Projects.Tabs.SuggestionsTabRequest, Projects.Tabs.SuggestionsTabDto>, Projects.Tabs.SuggestionsTabLoader>();
+            services.AddScoped<Projects.Tabs.IProjectTabLoader<Projects.Tabs.FrameworksTabRequest, Projects.Tabs.FrameworksTabDto>, Projects.Tabs.FrameworksTabLoader>();
+            services.AddScoped<Projects.Tabs.IProjectTabLoader<Projects.Tabs.Nis2ScopeTabRequest, Projects.Tabs.Nis2ScopeTabDto>, Projects.Tabs.Nis2ScopeTabLoader>();
+            services.AddScoped<Projects.Tabs.IProjectTabLoader<Projects.Tabs.SecurityEventsTabRequest, Projects.Tabs.SecurityEventsTabDto>, Projects.Tabs.SecurityEventsTabLoader>();
             services.AddScoped<ClassificationService>(); // US-026
             services.AddScoped<Security.SecurityEventService>(); // US-073
 

@@ -80,6 +80,11 @@ builder.Services.AddScoped<ComplianceTracker.Web.Models.IProjectTab, ComplianceT
 builder.Services.AddScoped<ComplianceTracker.Web.Models.IProjectTab, ComplianceTracker.Web.Models.EvidenceProjectTab>(); // US-231
 builder.Services.AddScoped<ComplianceTracker.Web.Models.IProjectTab, ComplianceTracker.Web.Models.LinkProjectTab>();
 builder.Services.AddScoped<ComplianceTracker.Web.Models.IProjectTab, ComplianceTracker.Web.Models.ReportsProjectTab>(); // US-234
+builder.Services.AddScoped<ComplianceTracker.Web.Models.IProjectTab, ComplianceTracker.Web.Models.ActivityProjectTab>(); // US-230
+builder.Services.AddScoped<ComplianceTracker.Web.Models.IProjectTab, ComplianceTracker.Web.Models.SuggestionsProjectTab>();
+builder.Services.AddScoped<ComplianceTracker.Web.Models.IProjectTab, ComplianceTracker.Web.Models.FrameworksProjectTab>();
+builder.Services.AddScoped<ComplianceTracker.Web.Models.IProjectTab, ComplianceTracker.Web.Models.Nis2ScopeProjectTab>();
+builder.Services.AddScoped<ComplianceTracker.Web.Models.IProjectTab, ComplianceTracker.Web.Models.SecurityEventsProjectTab>();
 builder.Services.AddScoped<ComplianceTracker.Web.Models.ProjectTabRegistry>();
 
 // US-018: open project pages update themselves (R7), and GitHub is checked at a fixed interval (R6)

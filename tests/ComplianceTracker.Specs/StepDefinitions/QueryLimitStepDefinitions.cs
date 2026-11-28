@@ -130,6 +130,9 @@ namespace ComplianceTracker.Specs.StepDefinitions
                 ["Reports"] = $"/Projects/Details/{id}/reports",
                 ["Reports check"] = $"/Projects/Details/{id}/reports?check=1", // US-234: the audit package's check
                 ["Project activity"] = $"/Projects/Details/{id}/activity",
+                ["Frameworks tab"] = $"/Projects/Details/{id}/frameworks", // US-230
+                ["Suggestions"] = $"/Projects/Details/{id}/suggestions",
+                ["Security events"] = $"/Projects/Details/{id}/security-events",
                 ["Frameworks"] = "/Frameworks",
                 ["Organisation activity"] = "/Activity",
                 ["ISMS"] = "/Isms", // US-216
