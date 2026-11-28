@@ -152,22 +152,9 @@ namespace ComplianceTracker.Web.Controllers
         [HttpGet("Projects/Details/{id:guid}/{tab?}/{sub?}/{req?}")]
         // US-229: a tab with its own handler (ProjectTabRegistry) reads its own filters from the address, e.g. the Risks tab's
         public async Task<IActionResult> Details(
-            Guid id, string? tab, string? sub, string? q, string? req,
+            Guid id, string? tab, string? sub, string? req,
             [FromServices] Application.Projects.Tabs.ProjectShellQuery shellQuery,
             [FromServices] ProjectTabRegistry tabs,
-            [FromServices] ClassificationService classifications,
-            [FromServices] Application.Security.SecurityEventQueries securityEventQueries,
-            [FromServices] Application.WorkItems.DefinitionOfDoneService doneAudit,
-            [FromServices] IEvidenceRepository evidenceRepository,
-            [FromServices] Application.Scanning.ScanService scans,
-            [FromServices] Application.Projects.PhaseGates phaseGates,
-            [FromServices] Application.Security.SecurityEventSuggestionService suggestionService,
-            [FromServices] Application.Approvals.ApprovalService approvalService,
-            [FromServices] Application.Organizations.OrganisationDocumentService documentService,
-            [FromServices] Application.Reports.ReportSigningService signingService,
-            [FromServices] Application.Organizations.OrganisationAreaService areaService,
-            [FromServices] Application.Organizations.DocumentSuggestionService documentSuggestions,
-            [FromServices] Application.Common.CurrentMember member,
             CancellationToken cancellationToken)
         {
             // US-104 R1: shared links to the old "User stories" tab still work
@@ -194,113 +181,27 @@ namespace ComplianceTracker.Web.Controllers
             var (project, organization) = (shell.Project, shell.Organization);
             var shellView = new ProjectShellView(project, organization, activeTab, shell.Audits);
 
-            // US-229: a tab with its own handler; it says "not found" for a sub-page it does not have
-            if (tabs.Find(activeTab, project.IsOrganisationArea) is { } handler)
+            // US-229: the tab's handler; it says "not found" for a sub-page it does not have. US-235 R5: a tab without a
+            // handler is not found, there is no other code.
+            if (tabs.Find(activeTab, project.IsOrganisationArea) is not { } handler
+                || await handler.LoadAsync(new ProjectTabContext(shellView, sub, req, Request.Query, PageLanguage.From(Request)), cancellationToken) is not { } view)
             {
-                if (await handler.LoadAsync(new ProjectTabContext(shellView, sub, req, Request.Query, PageLanguage.From(Request)), cancellationToken) is not { } view)
-                {
-                    return NotFound();
-                }
-
-                // US-219 R1, R5: opening one piece of evidence is a visit of the piece, with who has seen it
-                if (view.Visit is { } visit)
-                {
-                    await this.StartVisitAsync(id, visit.Kind, visit.ItemId, activeTab, visit.Title, cancellationToken);
-                    await this.ShowSeenByAsync(visit.Kind, visit.ItemId, cancellationToken);
-                    await this.ShowWhoIsHereAsync(id, activeTab, cancellationToken);
-                }
-                else
-                {
-                    await StartTabVisitAsync(shellView, cancellationToken);
-                }
-
-                return View(new ProjectPage(shellView, view.Partial, view.Model));
+                return NotFound();
             }
 
-            // The Overview shows the latest entries (US-048 R5; the Activity tab has its own loader, US-230)
-            var activity = activeTab is ProjectTabs.Overview
-                ? await _projects.ActivityAsync(id, cancellationToken)
-                : [];
-
-            // Requirements and links: the overview's summary and the user stories' requirements (the Compliance, Link and
-            // Reports tabs have their own loaders, US-232, US-231, US-234)
-            var compliance = activeTab is ProjectTabs.Overview
-                ? await _complianceQueries.ForProjectAsync(id, cancellationToken)
-                : null;
-
-            // US-048 R3: the overview counts the risks
-            var allRisks = activeTab is ProjectTabs.Overview ? await _risks.ForProjectAsync(id, cancellationToken) ?? [] : [];
-            var classified = activeTab is ProjectTabs.Overview ? await classifications.ForProjectAsync(id, cancellationToken) ?? [] : [];
-            var securityEvents = activeTab is ProjectTabs.Overview
-                ? await securityEventQueries.ForProjectAsync(id, cancellationToken) ?? []
-                : [];
-            var scanOverview = activeTab is ProjectTabs.Overview ? await scans.ForProjectAsync(id, cancellationToken) : null;
-            // US-128: suggested security events under "Needs attention" (their tab has its own loader, US-230)
-            var eventSuggestions = activeTab is ProjectTabs.Overview
-                ? await suggestionService.ForProjectAsync(id, cancellationToken)
-                : null;
-            // US-135: the requests that wait for approval, and the latest decided ones
-            var approvals = activeTab is ProjectTabs.Overview ? await approvalService.ForProjectAsync(id, cancellationToken) : [];
-            // US-136 R4: the organisation's documents due for review
-            var documentsDue = activeTab is ProjectTabs.Overview ? await documentService.DueForReviewAsync(cancellationToken) : [];
-            // US-132: the reports of this project waiting for the member's signature
-            var waitingForSignature = activeTab is ProjectTabs.Overview
-                ? (await signingService.WaitingForMeAsync(cancellationToken)).Where(w => w.ProjectId == id).Select(w => w.Title).ToList()
-                : [];
-            var now = _clock.GetUtcNow().UtcDateTime;
-            // US-159: what stands behind each risk; the Overview counts it from the Compliance data it has (the Risks tab
-            // has its own loader, US-229)
-            var backing = activeTab is ProjectTabs.Overview && compliance is not null
-                ? Application.Risks.RiskBackings.For(allRisks, Application.Risks.ProjectLinks.From(compliance))
-                : new Dictionary<Guid, Application.Risks.RiskBacking>();
-
-            // US-071, US-047: the gate and the checklist from one look-up
-            var overview = activeTab is ProjectTabs.Overview ? await phaseGates.OverviewAsync(id, cancellationToken) : (null, null);
-
-            // US-219 R1: opening a tab is a visit; R3: who else is here now
-            await StartTabVisitAsync(shellView, cancellationToken);
-
-            return View(new ProjectPage(shellView, null, new ProjectDetailsViewModel(
-                project,
-                await _frameworks.ListAsync(cancellationToken),
-                await _workItems.ListAsync(id, cancellationToken) ?? [],
-                _clock.Today())
+            // US-219 R1, R5: opening one piece of evidence is a visit of the piece, with who has seen it
+            if (view.Visit is { } visit)
             {
-                Tab = activeTab,
-                Organization = organization,
-                // US-142
-                OrganisationArea = project.IsOrganisationArea && activeTab is ProjectTabs.Overview
-                    ? await areaService.ViewAsync(cancellationToken)
-                    : null,
-                Activity = activity,
-                Compliance = compliance,
-                Sub = sub,
-                AllRisks = allRisks,
-                Classifications = classified,
-                SecurityEvents = securityEvents,
-                EventSuggestions = eventSuggestions,
-                Approvals = approvals,
-                DocumentsDue = documentsDue,
-                // US-136 R2: only those who can decide are reminded
-                DocumentSuggestionsWaiting = activeTab is ProjectTabs.Overview && await member.CanAsync(Domain.Users.Permission.ManageFrameworks, cancellationToken)
-                    ? await documentSuggestions.PendingCountAsync(cancellationToken)
-                    : 0,
-                WaitingForSignature = waitingForSignature,
-                Scans = scanOverview,
-                NextGate = overview.Gate, // US-071
-                Checklist = overview.Checklist, // US-047
-                // US-109 R9: only when something is finished, so a project without finished work makes no more queries
-                DoneNotMeeting = activeTab is ProjectTabs.Overview && compliance is { } withWork && withWork.WorkItems.Any(w => w.IsFinished)
-                    ? (await doneAudit.AuditAsync(id, cancellationToken, compliance))?.FinishedNotMeeting ?? 0
-                    : 0,
-                // #52: the evidence a checklist item can be proven with; one light query, only where it is picked
-                ChecklistEvidence = activeTab is ProjectTabs.Overview && overview.Checklist is { Missing.Count: > 0 }
-                    ? (await evidenceRepository.ListActiveAsync(id, cancellationToken)).OrderBy(e => e.Title).Select(e => (e.Id, e.Title)).ToList()
-                    : [],
-                Audits = shell.Audits, // US-134
-                RiskBacking = backing,
-                Now = now
-            }));
+                await this.StartVisitAsync(id, visit.Kind, visit.ItemId, activeTab, visit.Title, cancellationToken);
+                await this.ShowSeenByAsync(visit.Kind, visit.ItemId, cancellationToken);
+                await this.ShowWhoIsHereAsync(id, activeTab, cancellationToken);
+            }
+            else
+            {
+                await StartTabVisitAsync(shellView, cancellationToken);
+            }
+
+            return View(new ProjectPage(shellView, view.Partial, view.Model));
         }
 
         // US-219 R1: opening a tab is a visit; R3: who else is on the tab now. A write of its own, after the tab is

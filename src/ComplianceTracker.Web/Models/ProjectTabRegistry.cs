@@ -17,9 +17,8 @@ namespace ComplianceTracker.Web.Models
     // certificate badges (US-134)
     public record ProjectShellView(Project Project, Organization Organization, string Tab, AuditOverview? Audits);
 
-    // US-229: the project page (Details.cshtml): the shell, and the tab's partial with its own model. Partial is null for a
-    // tab that still uses ProjectDetailsViewModel (Content), until every tab has its own loader (US-235).
-    public record ProjectPage(ProjectShellView Shell, string? Partial, object Content);
+    // US-229: the project page (Details.cshtml): the shell, and the tab's partial with its own model (US-235: every tab)
+    public record ProjectPage(ProjectShellView Shell, string Partial, object Content);
 
     // US-229: what a tab's handler gets: the shell, the address's sub-page and requirement, and the query string.
     // US-232: and the language requirement texts are shown in (US-142 R8).
@@ -68,7 +67,7 @@ namespace ComplianceTracker.Web.Models
             _tabs = byKey;
         }
 
-        // Null when the tab has no handler yet; the page then uses the old code (until US-235)
+        // Null when the page has no such tab (US-235 R5: there is no other code to fall back on)
         public IProjectTab? Find(string slug, bool organisationArea)
             => _tabs.GetValueOrDefault((slug, organisationArea ? ProjectTabAreas.OrganisationArea : ProjectTabAreas.Project));
     }

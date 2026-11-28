@@ -6,7 +6,8 @@
 @using ComplianceTracker.Domain.Projects
 @using ComplianceTracker.Domain.Risks
 @using ComplianceTracker.Domain.WorkItems
-@model ProjectDetailsViewModel
+@* US-235: its own loader *@
+@model OverviewTabViewModel
 @{
     var project = Model.Project;
     var otherPhases = Enum.GetValues<LifecyclePhase>().Where(p => p != project.Phase);

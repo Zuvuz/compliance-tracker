@@ -87,6 +87,8 @@ builder.Services.AddScoped<ComplianceTracker.Web.Models.IProjectTab, ComplianceT
 builder.Services.AddScoped<ComplianceTracker.Web.Models.IProjectTab, ComplianceTracker.Web.Models.SecurityEventsProjectTab>();
 builder.Services.AddScoped<ComplianceTracker.Web.Models.IProjectTab, ComplianceTracker.Web.Models.ScansProjectTab>(); // US-233
 builder.Services.AddScoped<ComplianceTracker.Web.Models.IProjectTab, ComplianceTracker.Web.Models.ProductRequirementsProjectTab>();
+builder.Services.AddScoped<ComplianceTracker.Web.Models.IProjectTab, ComplianceTracker.Web.Models.OverviewProjectTab>(); // US-235
+builder.Services.AddScoped<ComplianceTracker.Web.Models.IProjectTab, ComplianceTracker.Web.Models.OrganisationOverviewProjectTab>();
 builder.Services.AddScoped<ComplianceTracker.Web.Models.ProjectTabRegistry>();
 
 // US-018: open project pages update themselves (R7), and GitHub is checked at a fixed interval (R6)
