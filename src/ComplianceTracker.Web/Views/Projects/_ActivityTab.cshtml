@@ -1,7 +1,8 @@
 @* US-022 R5: the project's log entries, newest first, with what changed (Details, US-024 R3).
    US-101: search, filters, sorting and pages. The filter bar and the table are shared with the organisation's
    Activity page (US-102): Views/Shared/_ActivityLog.cshtml, which lists the ids and classes the tests use. *@
-@model ProjectDetailsViewModel
+@* US-230: its own loader *@
+@model ActivityTabViewModel
 @{
     var log = new ActivityLogViewModel(
         "project-activity",

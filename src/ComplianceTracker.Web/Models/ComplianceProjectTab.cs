@@ -67,8 +67,6 @@ namespace ComplianceTracker.Web.Models
 
         // US-144 R15: the frameworks that can still be added (each at most once), that have an active version (US-007),
         // and of the right level (US-142 R2: organisation-level ones only in the organisation area)
-        public IEnumerable<Framework> CanBeAdded
-            => (List?.Available ?? []).Where(f => Project.FrameworkInUse(f.Id) is null && f.CurrentVersion(Today) is not null
-                && f.Level == (Project.IsOrganisationArea ? FrameworkLevel.Organisation : FrameworkLevel.Product));
+        public IEnumerable<Framework> CanBeAdded => FrameworkChoices.CanBeAdded(Project, List?.Available ?? [], Today);
     }
 }

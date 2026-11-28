@@ -21,7 +21,7 @@
         @* R4 *@
         <p class="small" id="area-nis2-by-choice">NIS2 is followed by choice: the scope check does not say the organisation is covered.</p>
     }
-    <partial name="_Nis2Toggle" model="Model" />
+    <partial name="_Nis2Toggle" model="new Nis2ToggleModel(Model.Project, Model.Tab, Model.OrganisationArea!)" />
     <a asp-action="Details" asp-route-id="@Model.Project.Id" asp-route-tab="@ProjectTabs.Nis2Scope" class="small">Do the scope check</a>
 </section>
 

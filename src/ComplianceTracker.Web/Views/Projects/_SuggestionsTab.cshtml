@@ -3,7 +3,8 @@
    changes (R5). Ids and classes used by the tests: .gap-category[data-category] with .gap-count and .gap-empty, .gap
    (data-key, data-title) with .gap-missing, .gap-source and the forms .ask-the-ai and .dismiss-gap, a.add-risk-from-gap,
    #spread-suggestions. US-154: at most 15 gaps per category, then a.show-all-gaps. *@
-@model ProjectDetailsViewModel
+@* US-230: its own loader *@
+@model SuggestionsTabViewModel
 @using ComplianceTracker.Application.Projects
 @{
     var project = Model.Project;

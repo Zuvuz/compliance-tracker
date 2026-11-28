@@ -41,6 +41,8 @@ Feature: Each page has a limit on database queries
     # of evidence on its own address reads the Evidence tab and who has seen the piece: 38.
     # US-234: the Reports tab has its own loader and reads the requirements once: 33 -> 31. The audit package's check
     # (?check=1) gets a limit of its own: 68.
+    # US-230: the small tabs have their own loaders and read only what they show: Project activity 14 -> 11. The
+    # Frameworks tab, Suggestions and Security events get limits of their own: 11, 34 and 13.
     Then each page stays within its limit and does not grow with the data:
       | Page                  | Limit |
       | Home                  | 35    |
@@ -55,7 +57,10 @@ Feature: Each page has a limit on database queries
       | Work items            | 31    |
       | Reports               | 31    |
       | Reports check         | 68    |
-      | Project activity      | 14    |
+      | Project activity      | 11    |
+      | Frameworks tab        | 11    |
+      | Suggestions           | 34    |
+      | Security events       | 13    |
       | Frameworks            | 5     |
       | Organisation activity | 8     |
       | Traceability download | 65    |

@@ -8,7 +8,8 @@
    US-128: #security-event-suggestions with .event-suggestion[data-key] holding .suggestion-text and the forms
    .record-suggestion (awareAt) and .dismiss-suggestion (reason); #exploited-lists with .exploited-list[data-name]. *@
 @using ComplianceTracker.Domain.Security
-@model ProjectDetailsViewModel
+@* US-230: its own loader *@
+@model SecurityEventsTabViewModel
 @{
     var project = Model.Project;
     var canChange = !project.IsClosed && await Permissions.CanAsync(Permission.ManageRisks);

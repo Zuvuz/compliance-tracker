@@ -152,15 +152,12 @@ namespace ComplianceTracker.Web.Controllers
         [HttpGet("Projects/Details/{id:guid}/{tab?}/{sub?}/{req?}")]
         // US-229: a tab with its own handler (ProjectTabRegistry) reads its own filters from the address, e.g. the Risks tab's
         public async Task<IActionResult> Details(
-            Guid id, string? tab, string? sub, string? q, string? show, string? req,
-            // US-101: the Activity tab's filters (q is the search there too)
-            string? from, string? to, string? group, string? user, string? sort, string? page,
+            Guid id, string? tab, string? sub, string? q, string? req,
             // US-079: the SBOM version shown on the Scans tab
             string? sbom,
             [FromServices] Application.Projects.Tabs.ProjectShellQuery shellQuery,
             [FromServices] ProjectTabRegistry tabs,
             [FromServices] ClassificationService classifications,
-            [FromServices] Application.Projects.GapFinder gapFinder,
             [FromServices] Application.Security.SecurityEventQueries securityEventQueries,
             [FromServices] Application.WorkItems.DefinitionOfDoneService doneAudit,
             [FromServices] IEvidenceRepository evidenceRepository,
@@ -174,7 +171,7 @@ namespace ComplianceTracker.Web.Controllers
             [FromServices] Application.Organizations.OrganisationAreaService areaService,
             [FromServices] Application.Organizations.DocumentSuggestionService documentSuggestions,
             [FromServices] Application.Common.CurrentMember member,
-            string[]? hide, CancellationToken cancellationToken)
+            CancellationToken cancellationToken)
         {
             // US-104 R1: shared links to the old "User stories" tab still work
             if (string.Equals(tab, ProjectTabs.OldProductRequirements, StringComparison.OrdinalIgnoreCase))
@@ -223,14 +220,10 @@ namespace ComplianceTracker.Web.Controllers
                 return View(new ProjectPage(shellView, view.Partial, view.Model));
             }
 
-            // The Overview shows the latest entries (US-048 R5); the Activity tab searches the log (US-101)
+            // The Overview shows the latest entries (US-048 R5; the Activity tab has its own loader, US-230)
             var activity = activeTab is ProjectTabs.Overview
                 ? await _projects.ActivityAsync(id, cancellationToken)
                 : [];
-            var (activityQuery, activityIgnored) = ActivityFilters.Parse(q, from, to, group, user, sort, page, hide);
-            var activityPage = activeTab is ProjectTabs.Activity
-                ? await _projects.SearchActivityAsync(id, activityQuery, cancellationToken)
-                : null;
 
             // Requirements and links: the overview's summary and the user stories' requirements (the Compliance, Link and
             // Reports tabs have their own loaders, US-232, US-231, US-234)
@@ -241,15 +234,15 @@ namespace ComplianceTracker.Web.Controllers
             // US-048 R3: the overview counts the risks
             var allRisks = activeTab is ProjectTabs.Overview ? await _risks.ForProjectAsync(id, cancellationToken) ?? [] : [];
             var classified = activeTab is ProjectTabs.Overview ? await classifications.ForProjectAsync(id, cancellationToken) ?? [] : [];
-            var securityEvents = activeTab is ProjectTabs.SecurityEvents or ProjectTabs.Overview
+            var securityEvents = activeTab is ProjectTabs.Overview
                 ? await securityEventQueries.ForProjectAsync(id, cancellationToken) ?? []
                 : [];
             var scanOverview = activeTab is ProjectTabs.Scans or ProjectTabs.Overview ? await scans.ForProjectAsync(id, cancellationToken) : null;
             var sbomOverview = activeTab is ProjectTabs.Scans
                 ? await sbomService.ForProjectAsync(id, sbom, cancellationToken)
                 : null; // US-079
-            // US-128: suggested security events, on their tab and under "Needs attention"
-            var eventSuggestions = activeTab is ProjectTabs.SecurityEvents or ProjectTabs.Overview
+            // US-128: suggested security events under "Needs attention" (their tab has its own loader, US-230)
+            var eventSuggestions = activeTab is ProjectTabs.Overview
                 ? await suggestionService.ForProjectAsync(id, cancellationToken)
                 : null;
             // US-135: the requests that wait for approval, and the latest decided ones
@@ -286,20 +279,14 @@ namespace ComplianceTracker.Web.Controllers
                     ? await _sync.ProjectsToChooseAsync(id, cancellationToken)
                     : [],
                 Tab = activeTab,
-                // US-164: the built-in frameworks that can be switched on and added from the Frameworks tab
-                NotSwitchedOn = activeTab == ProjectTabs.Frameworks ? await _frameworks.NotSwitchedOnAsync(cancellationToken) : [],
                 Organization = organization,
                 // US-142
-                OrganisationArea = project.IsOrganisationArea && activeTab is ProjectTabs.Overview or ProjectTabs.Nis2Scope
+                OrganisationArea = project.IsOrganisationArea && activeTab is ProjectTabs.Overview
                     ? await areaService.ViewAsync(cancellationToken)
                     : null,
                 Activity = activity,
-                ActivityPage = activityPage,
-                ActivityQuery = activityQuery,
-                ActivityIgnored = activityIgnored,
                 Compliance = compliance,
                 Sub = sub,
-                Gaps = activeTab == ProjectTabs.Suggestions ? await gapFinder.ForProjectAsync(id, cancellationToken) : null,
                 AllRisks = allRisks,
                 Classifications = classified,
                 SecurityEvents = securityEvents,
