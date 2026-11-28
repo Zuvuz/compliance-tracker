@@ -153,8 +153,6 @@ namespace ComplianceTracker.Web.Controllers
         // US-229: a tab with its own handler (ProjectTabRegistry) reads its own filters from the address, e.g. the Risks tab's
         public async Task<IActionResult> Details(
             Guid id, string? tab, string? sub, string? q, string? req,
-            // US-079: the SBOM version shown on the Scans tab
-            string? sbom,
             [FromServices] Application.Projects.Tabs.ProjectShellQuery shellQuery,
             [FromServices] ProjectTabRegistry tabs,
             [FromServices] ClassificationService classifications,
@@ -162,7 +160,6 @@ namespace ComplianceTracker.Web.Controllers
             [FromServices] Application.WorkItems.DefinitionOfDoneService doneAudit,
             [FromServices] IEvidenceRepository evidenceRepository,
             [FromServices] Application.Scanning.ScanService scans,
-            [FromServices] Application.Scanning.SbomService sbomService,
             [FromServices] Application.Projects.PhaseGates phaseGates,
             [FromServices] Application.Security.SecurityEventSuggestionService suggestionService,
             [FromServices] Application.Approvals.ApprovalService approvalService,
@@ -227,7 +224,7 @@ namespace ComplianceTracker.Web.Controllers
 
             // Requirements and links: the overview's summary and the user stories' requirements (the Compliance, Link and
             // Reports tabs have their own loaders, US-232, US-231, US-234)
-            var compliance = activeTab is ProjectTabs.Overview or ProjectTabs.ProductRequirements or ProjectTabs.Scans
+            var compliance = activeTab is ProjectTabs.Overview
                 ? await _complianceQueries.ForProjectAsync(id, cancellationToken)
                 : null;
 
@@ -237,10 +234,7 @@ namespace ComplianceTracker.Web.Controllers
             var securityEvents = activeTab is ProjectTabs.Overview
                 ? await securityEventQueries.ForProjectAsync(id, cancellationToken) ?? []
                 : [];
-            var scanOverview = activeTab is ProjectTabs.Scans or ProjectTabs.Overview ? await scans.ForProjectAsync(id, cancellationToken) : null;
-            var sbomOverview = activeTab is ProjectTabs.Scans
-                ? await sbomService.ForProjectAsync(id, sbom, cancellationToken)
-                : null; // US-079
+            var scanOverview = activeTab is ProjectTabs.Overview ? await scans.ForProjectAsync(id, cancellationToken) : null;
             // US-128: suggested security events under "Needs attention" (their tab has its own loader, US-230)
             var eventSuggestions = activeTab is ProjectTabs.Overview
                 ? await suggestionService.ForProjectAsync(id, cancellationToken)
@@ -272,12 +266,6 @@ namespace ComplianceTracker.Web.Controllers
                 await _workItems.ListAsync(id, cancellationToken) ?? [],
                 _clock.Today())
             {
-                // US-032: the requirement specifications, for the User stories tab
-                Documents = activeTab == ProjectTabs.ProductRequirements ? await _workItems.DocumentsAsync(id, cancellationToken) : [],
-                // US-107 R3: the organisation's GitHub Projects, while one is still to be chosen
-                GitHubProjectChoices = activeTab == ProjectTabs.ProductRequirements && project.GitHub is { NeedsProjectChoice: true }
-                    ? await _sync.ProjectsToChooseAsync(id, cancellationToken)
-                    : [],
                 Tab = activeTab,
                 Organization = organization,
                 // US-142
@@ -299,7 +287,6 @@ namespace ComplianceTracker.Web.Controllers
                     : 0,
                 WaitingForSignature = waitingForSignature,
                 Scans = scanOverview,
-                Sboms = sbomOverview,
                 NextGate = overview.Gate, // US-071
                 Checklist = overview.Checklist, // US-047
                 // US-109 R9: only when something is finished, so a project without finished work makes no more queries
@@ -311,7 +298,6 @@ namespace ComplianceTracker.Web.Controllers
                     ? (await evidenceRepository.ListActiveAsync(id, cancellationToken)).OrderBy(e => e.Title).Select(e => (e.Id, e.Title)).ToList()
                     : [],
                 Audits = shell.Audits, // US-134
-                SbomFilter = q,
                 RiskBacking = backing,
                 Now = now
             }));

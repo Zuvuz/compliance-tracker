@@ -5,7 +5,8 @@
    #link-github, #github-token, #token-status, #set-github-token.
    US-030: #azure-devops with form #link-azure (organization, project, areaPath, token), #azure-token-status, form #unlink-azure. *@
 @using ComplianceTracker.Domain.Projects
-@model ProjectDetailsViewModel
+@* US-233: its own loader *@
+@model ProductRequirementsTabViewModel
 @{
     var project = Model.Project;
     var methods = project.RequirementMethods;

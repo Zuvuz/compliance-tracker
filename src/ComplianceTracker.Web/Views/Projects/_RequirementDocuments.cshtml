@@ -4,7 +4,7 @@
    Ids and classes used by the tests: #requirement-documents, #upload-requirement-document (input[name=idPattern]), .requirement-document[data-name],
    .document-summary, .document-skipped li, .document-version[data-version] a. *@
 @using ComplianceTracker.Domain.WorkItems
-@model ProjectDetailsViewModel
+@model ProductRequirementsTabViewModel
 @{
     var project = Model.Project;
     var canUpload = !project.IsClosed && await Permissions.CanAsync(Permission.EditProjects);
