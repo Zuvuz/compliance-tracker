@@ -153,8 +153,6 @@ namespace ComplianceTracker.Web.Controllers
         // US-229: a tab with its own handler (ProjectTabRegistry) reads its own filters from the address, e.g. the Risks tab's
         public async Task<IActionResult> Details(
             Guid id, string? tab, string? sub, string? q, string? show, string? req,
-            // US-178: check=1 on the Reports tab checks the audit package for the chosen frameworks
-            string? check, string[]? frameworks,
             // US-101: the Activity tab's filters (q is the search there too)
             string? from, string? to, string? group, string? user, string? sort, string? page,
             // US-079: the SBOM version shown on the Scans tab
@@ -169,13 +167,9 @@ namespace ComplianceTracker.Web.Controllers
             [FromServices] Application.Scanning.ScanService scans,
             [FromServices] Application.Scanning.SbomService sbomService,
             [FromServices] Application.Projects.PhaseGates phaseGates,
-            [FromServices] Application.Reports.StatementOfApplicabilityQueries soa,
-            [FromServices] Application.Reports.AuditReadinessService readiness,
-            [FromServices] Application.Organizations.AuditorAccessService auditorAccess,
             [FromServices] Application.Security.SecurityEventSuggestionService suggestionService,
             [FromServices] Application.Approvals.ApprovalService approvalService,
             [FromServices] Application.Organizations.OrganisationDocumentService documentService,
-            [FromServices] Application.Reports.ReportService reportService,
             [FromServices] Application.Reports.ReportSigningService signingService,
             [FromServices] Application.Organizations.OrganisationAreaService areaService,
             [FromServices] Application.Organizations.DocumentSuggestionService documentSuggestions,
@@ -238,10 +232,9 @@ namespace ComplianceTracker.Web.Controllers
                 ? await _projects.SearchActivityAsync(id, activityQuery, cancellationToken)
                 : null;
 
-            // Requirements and links: the overview's summary and the user stories' requirements (the Compliance and Link
-            // tabs have their own loaders, US-232, US-231). US-129: the Reports tab, for which reports can be made.
+            // Requirements and links: the overview's summary and the user stories' requirements (the Compliance, Link and
+            // Reports tabs have their own loaders, US-232, US-231, US-234)
             var compliance = activeTab is ProjectTabs.Overview or ProjectTabs.ProductRequirements or ProjectTabs.Scans
-                or ProjectTabs.Reports
                 ? await _complianceQueries.ForProjectAsync(id, cancellationToken)
                 : null;
 
@@ -263,10 +256,7 @@ namespace ComplianceTracker.Web.Controllers
             var approvals = activeTab is ProjectTabs.Overview ? await approvalService.ForProjectAsync(id, cancellationToken) : [];
             // US-136 R4: the organisation's documents due for review
             var documentsDue = activeTab is ProjectTabs.Overview ? await documentService.DueForReviewAsync(cancellationToken) : [];
-            // US-050: the locked reports on the Reports tab
-            var lockedReports = activeTab is ProjectTabs.Reports ? await reportService.ForProjectAsync(id, cancellationToken) : [];
-            // US-132: their signatures, and the reports waiting for the member's signature
-            var signings = lockedReports.Count > 0 ? await signingService.ForSnapshotsAsync(lockedReports.Select(r => r.Snapshot.Id).ToList(), cancellationToken) : new Dictionary<Guid, Application.Reports.SigningView>();
+            // US-132: the reports of this project waiting for the member's signature
             var waitingForSignature = activeTab is ProjectTabs.Overview
                 ? (await signingService.WaitingForMeAsync(cancellationToken)).Where(w => w.ProjectId == id).Select(w => w.Title).ToList()
                 : [];
@@ -309,8 +299,6 @@ namespace ComplianceTracker.Web.Controllers
                 ActivityIgnored = activityIgnored,
                 Compliance = compliance,
                 Sub = sub,
-                AuditReadiness = activeTab == ProjectTabs.Reports && check == "1" ? await readiness.CheckAsync(id, frameworks, cancellationToken) : null, // US-178
-                AuditorGrants = activeTab == ProjectTabs.Reports ? await auditorAccess.ForProjectAsync(id, cancellationToken) : [], // US-182
                 Gaps = activeTab == ProjectTabs.Suggestions ? await gapFinder.ForProjectAsync(id, cancellationToken) : null,
                 AllRisks = allRisks,
                 Classifications = classified,
@@ -322,11 +310,6 @@ namespace ComplianceTracker.Web.Controllers
                 DocumentSuggestionsWaiting = activeTab is ProjectTabs.Overview && await member.CanAsync(Domain.Users.Permission.ManageFrameworks, cancellationToken)
                     ? await documentSuggestions.PendingCountAsync(cancellationToken)
                     : 0,
-                LockedReports = lockedReports,
-                StatusTexts = activeTab is ProjectTabs.Reports
-                    ? await HttpContext.RequestServices.GetRequiredService<Application.Reports.StatusReportService>().ForProjectAsync(id, cancellationToken)
-                    : null, // US-040
-                Signings = signings,
                 WaitingForSignature = waitingForSignature,
                 Scans = scanOverview,
                 Sboms = sbomOverview,
@@ -341,7 +324,6 @@ namespace ComplianceTracker.Web.Controllers
                     ? (await evidenceRepository.ListActiveAsync(id, cancellationToken)).OrderBy(e => e.Title).Select(e => (e.Id, e.Title)).ToList()
                     : [],
                 Audits = shell.Audits, // US-134
-                HasIso27001 = activeTab is ProjectTabs.Reports && project.IsOrganisationArea && await soa.ForOrganizationAsync(cancellationToken) is not null, // US-053
                 SbomFilter = q,
                 RiskBacking = backing,
                 Now = now

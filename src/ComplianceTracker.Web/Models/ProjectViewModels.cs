@@ -297,9 +297,6 @@ namespace ComplianceTracker.Web.Models
         // The sub-page in the address (the Evidence and Link tabs have their own models since US-231)
         public string? Sub { get; init; }
 
-        // US-178: the audit package's check, when asked for on the Reports tab
-        public Application.Reports.PackageReadiness? AuditReadiness { get; init; }
-
         // US-119: the gaps on the Suggestions tab
         public Application.Projects.GapsView? Gaps { get; init; }
 
@@ -322,14 +319,7 @@ namespace ComplianceTracker.Web.Models
 
         // US-136 R2: the AI's suggestions on the organisation's documents that wait for a decision
         public int DocumentSuggestionsWaiting { get; init; }
-        // US-050: the project's locked reports, newest first
-        public IReadOnlyList<Application.Reports.LockedReport> LockedReports { get; init; } = [];
-
-        // US-040: the management report's texts; null outside the Reports tab
-        public Application.Reports.StatusTextsView? StatusTexts { get; init; }
-
-        // US-132: per locked report, its signatures; and the reports of this project waiting for the member's signature
-        public IReadOnlyDictionary<Guid, Application.Reports.SigningView> Signings { get; init; } = new Dictionary<Guid, Application.Reports.SigningView>();
+        // US-132: the reports of this project waiting for the member's signature (Overview)
         public IReadOnlyList<string> WaitingForSignature { get; init; } = [];
 
         // US-078: the Scans tab, and the Overview's count of open high and critical findings
@@ -342,9 +332,6 @@ namespace ComplianceTracker.Web.Models
         // US-071: the gate to the project's next phase, on the Overview
         public Domain.Projects.PhaseGate? NextGate { get; init; }
 
-        // US-182: the auditors given read-only access to the project (Reports tab)
-        public IReadOnlyList<Domain.Organizations.AuditorGrant> AuditorGrants { get; init; } = [];
-
         // US-047: the current phase's checklist
         public Application.Projects.PhaseChecklistView? Checklist { get; init; }
 
@@ -353,9 +340,6 @@ namespace ComplianceTracker.Web.Models
 
         // #52: the project's evidence, to prove a checklist item with ("+ Evidence")
         public IReadOnlyList<(Guid Id, string Title)> ChecklistEvidence { get; init; } = [];
-
-        // US-053: whether the organisation has ISO/IEC 27001, for the Statement of Applicability on the area's Reports tab
-        public bool HasIso27001 { get; init; }
 
         // US-134: the project's and the organisation's audits, for the header's certificate badge and the Overview
         public Application.Audits.AuditOverview? Audits { get; init; }

@@ -128,6 +128,7 @@ namespace ComplianceTracker.Specs.StepDefinitions
                 ["Risks"] = $"/Projects/Details/{id}/risks",
                 ["Work items"] = $"/Projects/Details/{id}/product-requirements",
                 ["Reports"] = $"/Projects/Details/{id}/reports",
+                ["Reports check"] = $"/Projects/Details/{id}/reports?check=1", // US-234: the audit package's check
                 ["Project activity"] = $"/Projects/Details/{id}/activity",
                 ["Frameworks"] = "/Frameworks",
                 ["Organisation activity"] = "/Activity",
