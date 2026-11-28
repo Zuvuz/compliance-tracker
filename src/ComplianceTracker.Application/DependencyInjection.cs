@@ -110,6 +110,7 @@ namespace ComplianceTracker.Application
             services.AddScoped<Projects.Tabs.IProjectTabLoader<RequirementPageRequest, RequirementPageDto>, RequirementPageLoader>();
             services.AddScoped<Projects.Tabs.IProjectTabLoader<EvidenceTabRequest, EvidenceTabDto>, EvidenceTabLoader>(); // US-231
             services.AddScoped<Projects.Tabs.IProjectTabLoader<LinkTabRequest, LinkTabDto>, LinkTabLoader>();
+            services.AddScoped<Projects.Tabs.IProjectTabLoader<Reports.ReportsTabRequest, Reports.ReportsTabDto>, Reports.ReportsTabLoader>(); // US-234
             services.AddScoped<ClassificationService>(); // US-026
             services.AddScoped<Security.SecurityEventService>(); // US-073
 

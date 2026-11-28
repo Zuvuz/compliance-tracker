@@ -39,6 +39,8 @@ Feature: Each page has a limit on database queries
     # the risks): 54 -> 30. A requirement's page reads the compliance view once, its evidence and its risks: 37.
     # US-231: the Link page reads the compliance view once (the evidence overview is built from it): 57 -> 35. One piece
     # of evidence on its own address reads the Evidence tab and who has seen the piece: 38.
+    # US-234: the Reports tab has its own loader and reads the requirements once: 33 -> 31. The audit package's check
+    # (?check=1) gets a limit of its own: 68.
     Then each page stays within its limit and does not grow with the data:
       | Page                  | Limit |
       | Home                  | 35    |
@@ -51,7 +53,8 @@ Feature: Each page has a limit on database queries
       | Link                  | 35    |
       | Risks                 | 18    |
       | Work items            | 31    |
-      | Reports               | 33    |
+      | Reports               | 31    |
+      | Reports check         | 68    |
       | Project activity      | 14    |
       | Frameworks            | 5     |
       | Organisation activity | 8     |

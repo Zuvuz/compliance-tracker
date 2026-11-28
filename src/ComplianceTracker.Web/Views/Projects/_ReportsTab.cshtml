@@ -5,7 +5,8 @@
    US-050: form.lock-report (report, audience, sub) for DecideCompliance, #locked-reports with li.locked-report (data-title)
    (US-198: ul.locked-package-reports with li.package-report under a package)
    holding a.locked-report-download and .locked-report-sha256, form #check-fingerprint (file), #fingerprint-result. *@
-@model ProjectDetailsViewModel
+@* US-234: its own loader *@
+@model ReportsTabViewModel
 @{
     var project = Model.Project;
     var frameworks = Model.Compliance?.Frameworks ?? [];

@@ -236,7 +236,10 @@ namespace ComplianceTracker.Specs.Features
                             "31"});
                 table1.AddRow(new string[] {
                             "Reports",
-                            "33"});
+                            "31"});
+                table1.AddRow(new string[] {
+                            "Reports check",
+                            "68"});
                 table1.AddRow(new string[] {
                             "Project activity",
                             "14"});
@@ -252,7 +255,7 @@ namespace ComplianceTracker.Specs.Features
                 table1.AddRow(new string[] {
                             "ISMS",
                             "17"});
-#line 42
+#line 44
     await testRunner.ThenAsync("each page stays within its limit and does not grow with the data:", ((string)(null)), table1, "Then ");
 #line hidden
             }
