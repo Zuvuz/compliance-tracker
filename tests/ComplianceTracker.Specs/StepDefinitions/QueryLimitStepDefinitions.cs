@@ -106,11 +106,15 @@ namespace ComplianceTracker.Specs.StepDefinitions
                 string.Join("\n", problems) + "\nAll: " + string.Join(", ", large.Select(p => $"{p.Key} {_small.GetValueOrDefault(p.Key)}→{p.Value}")));
         }
 
+        private Guid? _evidenceId;
+
         // The pages of R1, each opened like a user does
         private async Task<Dictionary<string, int>> CountAsync()
         {
             await using var db = _web.CreateDbContext();
             var id = await db.Projects.Where(p => p.Name == Project).Select(p => p.Id).SingleAsync();
+            // US-231: one piece of evidence, the same one with little and with much data
+            _evidenceId ??= await db.Evidence.Where(e => e.ProjectId == id).OrderBy(e => e.Title).ThenBy(e => e.Id).Select(e => e.Id).FirstAsync();
             var pages = new Dictionary<string, string>
             {
                 ["Home"] = "/", // US-227: sign-in lands on Home
@@ -119,6 +123,7 @@ namespace ComplianceTracker.Specs.StepDefinitions
                 ["Compliance"] = $"/Projects/Details/{id}/compliance",
                 ["Requirement page"] = $"/Projects/Details/{id}/compliance/cra/I.2(d)", // US-232: a requirement's page
                 ["Evidence"] = $"/Projects/Details/{id}/evidence",
+                ["Evidence piece"] = $"/Projects/Details/{id}/evidence/{_evidenceId}", // US-231
                 ["Link"] = $"/Projects/Details/{id}/link?show=all", // US-220
                 ["Risks"] = $"/Projects/Details/{id}/risks",
                 ["Work items"] = $"/Projects/Details/{id}/product-requirements",

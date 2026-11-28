@@ -30,8 +30,12 @@ namespace ComplianceTracker.Web.Models
             => Query.TryGetValue(name, out var values) && values.Count > 0 && !string.IsNullOrWhiteSpace(values[0]) ? values[0] : null;
     }
 
-    // US-229: the partial to show and its model
-    public record ProjectTabView(string Partial, object Model);
+    // US-229: the partial to show and its model. US-231: Visit is the one item opened on its own address (one piece of
+    // evidence), which the page logs instead of the tab; the web app writes it after the tab is loaded (US-219).
+    public record ProjectTabView(string Partial, object Model, ProjectTabVisit? Visit = null);
+
+    // US-231: an item opened on the tab's sub-page, for the access log and its "seen by" (US-219 R1, R5)
+    public record ProjectTabVisit(Domain.ActivityLog.VisitKind Kind, Guid ItemId, string Title);
 
     // US-229: one tab of the project page. It reads its filters from the address, checks its own sub-page, calls its
     // loader (Application) and picks its partial. Null is "not found".

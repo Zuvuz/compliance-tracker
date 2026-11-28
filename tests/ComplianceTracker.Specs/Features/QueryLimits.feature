@@ -37,6 +37,8 @@ Feature: Each page has a limit on database queries
     # US-220: the Link page reads the compliance view and the evidence overview, each once: 57.
     # US-232: the Compliance tab has its own loader and reads only what it shows (not the work items, the evidence or
     # the risks): 54 -> 30. A requirement's page reads the compliance view once, its evidence and its risks: 37.
+    # US-231: the Link page reads the compliance view once (the evidence overview is built from it): 57 -> 35. One piece
+    # of evidence on its own address reads the Evidence tab and who has seen the piece: 38.
     Then each page stays within its limit and does not grow with the data:
       | Page                  | Limit |
       | Home                  | 35    |
@@ -45,7 +47,8 @@ Feature: Each page has a limit on database queries
       | Compliance            | 30    |
       | Requirement page      | 37    |
       | Evidence              | 36    |
-      | Link                  | 57    |
+      | Evidence piece        | 38    |
+      | Link                  | 35    |
       | Risks                 | 18    |
       | Work items            | 31    |
       | Reports               | 33    |
