@@ -82,6 +82,7 @@ namespace ComplianceTracker.Application.Compliance
         private readonly DiagramReaders _diagrams; // US-149
 
         private readonly PassageChecker _checker; // US-205 R12
+        private readonly ProjectEvidenceLinks _evidenceLinks; // US-240
 
         public EvidenceService(
             ProjectAccess access,
@@ -101,9 +102,11 @@ namespace ComplianceTracker.Application.Compliance
             TimeProvider clock,
             IAiLimits limits,
             DiagramReaders diagrams,
-            PassageChecker checker)
+            PassageChecker checker,
+            ProjectEvidenceLinks evidenceLinks)
         {
             _checker = checker;
+            _evidenceLinks = evidenceLinks;
             _limits = limits;
             _diagrams = diagrams;
             _access = access;
@@ -179,81 +182,17 @@ namespace ComplianceTracker.Application.Compliance
             }
         }
 
-        // R2: links the evidence to one or more requirements; pairs that are linked already are skipped
-        public async Task LinkAsync(Guid projectId, Guid evidenceId, IReadOnlyCollection<Guid> requirementIds, CancellationToken cancellationToken = default)
-        {
-            var (organization, user, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
-            var evidence = await RequireEvidenceAsync(project, evidenceId, cancellationToken);
-            if (requirementIds.Count == 0)
-            {
-                throw new DomainException("Choose at least one requirement");
-            }
-
-            var requirements = await RequirementsOfProjectAsync(organization.Id, project, cancellationToken);
-            var notApplicable = (await _applicability.ListActiveAsync(project.Id, cancellationToken)).Select(a => a.RequirementId).ToHashSet();
-            var links = await _evidence.ListActiveLinksAsync(project.Id, cancellationToken);
-            var pending = (await _suggestions.ListAsync(project.Id, cancellationToken)).Where(s => s.IsPending && s.EvidenceId == evidence.Id).ToList();
-
-            foreach (var requirementId in requirementIds.Distinct())
-            {
-                var requirement = requirements.GetValueOrDefault(requirementId)
-                    ?? throw new DomainException("The requirement is not in a framework version the project follows");
-                if (notApplicable.Contains(requirement.Id))
-                {
-                    throw new DomainException($"{requirement.Code} does not apply to the project");
-                }
-
-                if (links.Any(l => l.EvidenceId == evidence.Id && l.RequirementId == requirement.Id))
-                {
-                    continue;
-                }
-
-                await _evidence.AddLinkAsync(EvidenceLink.Create(project.Id, evidence.Id, requirement.Id, user.Id, user.Role, Now), cancellationToken);
-                foreach (var suggestion in pending.Where(s => s.RequirementId == requirement.Id))
-                {
-                    suggestion.Replace(); // linked by hand: no decision needed
-                }
-
-                await _log.LogAsync(ActivityAction.EvidenceLinked, project.Id, $"{requirement.Code}: {evidence.Title}", cancellationToken);
-            }
-
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
-        }
+        // R2: links the evidence to one or more requirements; pairs that are linked already are skipped (US-240: ProjectEvidenceLinks)
+        public Task LinkAsync(Guid projectId, Guid evidenceId, IReadOnlyCollection<Guid> requirementIds, CancellationToken cancellationToken = default)
+            => _evidenceLinks.LinkManyAsync(projectId, evidenceId, requirementIds, cancellationToken);
 
         // R7: the link is kept as history
-        public async Task UnlinkAsync(Guid projectId, Guid linkId, CancellationToken cancellationToken = default)
-        {
-            var (organization, user, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
-            var link = (await _evidence.ListActiveLinksAsync(project.Id, cancellationToken)).FirstOrDefault(l => l.Id == linkId)
-                ?? throw new DomainException("The link was not found");
-            var evidence = await RequireEvidenceAsync(project, link.EvidenceId, cancellationToken);
-            var requirements = await RequirementsOfProjectAsync(organization.Id, project, cancellationToken);
-
-            link.Remove(user.Id, Now);
-            await _log.LogAsync(ActivityAction.EvidenceUnlinked, project.Id,
-                $"{requirements.GetValueOrDefault(link.RequirementId)?.Code ?? "?"}: {evidence.Title}", cancellationToken);
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
-        }
+        public Task UnlinkAsync(Guid projectId, Guid linkId, CancellationToken cancellationToken = default)
+            => _evidenceLinks.UnlinkAsync(projectId, linkId, cancellationToken);
 
         // R7: off every requirement at once; the evidence and its links are kept as history
-        public async Task RemoveAsync(Guid projectId, Guid evidenceId, CancellationToken cancellationToken = default)
-        {
-            var (_, user, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
-            var evidence = await RequireEvidenceAsync(project, evidenceId, cancellationToken);
-            if (evidence.IsFromOrganisation)
-            {
-                throw new DomainException("This evidence comes from the organisation's documents; change it on the Documents page");
-            }
-
-            evidence.Remove(user.Id, Now);
-            foreach (var suggestion in (await _suggestions.ListAsync(project.Id, cancellationToken)).Where(s => s.EvidenceId == evidence.Id))
-            {
-                suggestion.Replace();
-            }
-
-            await _log.LogAsync(ActivityAction.EvidenceRemoved, project.Id, evidence.Title, cancellationToken);
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
-        }
+        public Task RemoveAsync(Guid projectId, Guid evidenceId, CancellationToken cancellationToken = default)
+            => _evidenceLinks.RemoveAsync(projectId, evidenceId, cancellationToken);
 
         // R3 ("Show more", US-036 R2): the next requirements; none that was ever suggested, linked or decided
         public async Task<int> ShowMoreAsync(Guid projectId, Guid evidenceId, CancellationToken cancellationToken = default)
@@ -279,19 +218,11 @@ namespace ComplianceTracker.Application.Compliance
             var (organization, user, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
             var suggestion = await RequireSuggestionAsync(project, suggestionId, cancellationToken);
             var evidence = await RequireEvidenceAsync(project, suggestion.EvidenceId, cancellationToken);
-            var requirement = (await RequirementsOfProjectAsync(organization.Id, project, cancellationToken)).GetValueOrDefault(suggestion.RequirementId)
-                ?? throw new DomainException("The requirement is not in a framework version the project follows");
+            var requirement = await _evidenceLinks.FollowedRequirementAsync(organization.Id, project, suggestion.RequirementId, cancellationToken);
 
             suggestion.Approve(user.Id, Now, user.Role, Now);
-            if (!(await _evidence.ListActiveLinksAsync(project.Id, cancellationToken)).Any(l => l.EvidenceId == evidence.Id && l.RequirementId == requirement.Id))
-            {
-                await _evidence.AddLinkAsync(
-                    EvidenceLink.Create(project.Id, evidence.Id, requirement.Id, user.Id, user.Role, Now, LinkSource.AiApproved), cancellationToken);
-            }
-
-            await _log.LogAsync(ActivityAction.EvidenceLinkApproved, project.Id,
-                $"{requirement.Code}: {evidence.Title} ({SuggestionArgument.Logged(SuggestionArgument.ConfidenceOf(suggestion.Score, suggestion.CheckPassage is not null))})",
-                cancellationToken);
+            await _evidenceLinks.ApproveAsync(project, user, evidence, requirement,
+                SuggestionArgument.Logged(SuggestionArgument.ConfidenceOf(suggestion.Score, suggestion.CheckPassage is not null)), cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
         }
 
@@ -393,19 +324,13 @@ namespace ComplianceTracker.Application.Compliance
                 throw new DomainException("Only a locked management report of this project can be used as evidence");
             }
 
-            var requirement = (await RequirementsOfProjectAsync(organization.Id, project, cancellationToken)).GetValueOrDefault(requirementId)
-                ?? throw new DomainException("The requirement is not in a framework version the project follows");
-            if ((await _applicability.ListActiveAsync(project.Id, cancellationToken)).Any(a => a.RequirementId == requirement.Id))
-            {
-                throw new DomainException($"{requirement.Code} does not apply to the project");
-            }
+            var requirement = await _evidenceLinks.ApplicableRequirementAsync(organization.Id, project, requirementId, cancellationToken);
 
             var file = EvidenceFile.Create(snapshot.FileName, content);
             var evidence = Evidence.ForFile(project.Id, snapshot.Title, file, null, user.Id, user.Role, Now, EvidenceSource.Report);
             await _evidence.AddAsync(evidence, file.Content, cancellationToken);
-            await _evidence.AddLinkAsync(EvidenceLink.Create(project.Id, evidence.Id, requirement.Id, user.Id, user.Role, Now), cancellationToken);
             await _log.LogAsync(ActivityAction.EvidenceAdded, project.Id, $"{evidence.Title} (locked report, SHA-256 {snapshot.Sha256})", cancellationToken);
-            await _log.LogAsync(ActivityAction.EvidenceLinked, project.Id, $"{requirement.Code}: {evidence.Title}", cancellationToken);
+            await _evidenceLinks.LinkNewAsync(project, user, evidence, requirement, ActivityAction.EvidenceLinked, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             return evidence;
         }

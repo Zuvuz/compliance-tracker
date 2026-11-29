@@ -85,6 +85,7 @@ namespace ComplianceTracker.Application.Compliance
         private readonly IActivityLogger _log;
         private readonly IUnitOfWork _unitOfWork;
         private readonly TimeProvider _clock;
+        private readonly ProjectEvidenceLinks _evidenceLinks; // US-240
 
         public EvidenceSuggestionService(
             IProjectRepository projects,
@@ -100,8 +101,10 @@ namespace ComplianceTracker.Application.Compliance
             ProjectAccess access,
             IActivityLogger log,
             IUnitOfWork unitOfWork,
-            TimeProvider clock)
+            TimeProvider clock,
+            ProjectEvidenceLinks evidenceLinks)
         {
+            _evidenceLinks = evidenceLinks;
             _projects = projects;
             _frameworks = frameworks;
             _applicability = applicability;
@@ -361,12 +364,7 @@ namespace ComplianceTracker.Application.Compliance
         {
             var (_, user, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
             var suggestion = await RequireAsync(project, suggestionId, cancellationToken);
-            var requirement = (await RequirementsAsync(project, cancellationToken)).GetValueOrDefault(suggestion.RequirementId)
-                ?? throw new DomainException("The requirement is not in a framework version the project follows");
-            if ((await NotApplicableAsync(project, cancellationToken)).Contains(requirement.Id))
-            {
-                throw new DomainException($"{requirement.Code} does not apply to the project");
-            }
+            var requirement = await _evidenceLinks.ApplicableRequirementAsync(project.OrganizationId, project, suggestion.RequirementId, cancellationToken);
 
             Evidence evidence;
             byte[]? content = null;
@@ -383,8 +381,8 @@ namespace ComplianceTracker.Application.Compliance
 
             suggestion.Accept(evidence.Id, user.Id, user.Role, Now);
             await _evidence.AddAsync(evidence, content, cancellationToken);
-            await _evidence.AddLinkAsync(EvidenceLink.Create(project.Id, evidence.Id, requirement.Id, user.Id, user.Role, Now), cancellationToken);
-            await _log.LogAsync(ActivityAction.EvidenceSuggestionAccepted, project.Id, $"{requirement.Code}: {suggestion.Title}", cancellationToken);
+            await _evidenceLinks.LinkNewAsync(project, user, evidence, requirement, ActivityAction.EvidenceSuggestionAccepted, cancellationToken,
+                $"{requirement.Code}: {suggestion.Title}");
             await _unitOfWork.SaveChangesAsync(cancellationToken);
         }
 

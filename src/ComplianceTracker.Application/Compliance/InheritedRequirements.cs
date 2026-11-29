@@ -41,11 +41,14 @@ namespace ComplianceTracker.Application.Compliance
         private readonly IActivityLogger _log;
         private readonly IUnitOfWork _unitOfWork;
         private readonly TimeProvider _clock;
+        private readonly ProjectEvidenceLinks _evidenceLinks; // US-240
 
         public InheritedRequirements(IProjectRepository projects, IFrameworkRepository frameworks, ComplianceQueries compliance,
             IRequirementApplicabilityRepository applicability, IEvidenceRepository evidence, IRequirementScopeDecisionRepository scopes,
-            CurrentMember member, ProjectAccess access, IActivityLogger log, IUnitOfWork unitOfWork, TimeProvider clock)
+            CurrentMember member, ProjectAccess access, IActivityLogger log, IUnitOfWork unitOfWork, TimeProvider clock,
+            ProjectEvidenceLinks evidenceLinks)
         {
+            _evidenceLinks = evidenceLinks;
             _projects = projects;
             _frameworks = frameworks;
             _compliance = compliance;
@@ -136,13 +139,7 @@ namespace ComplianceTracker.Application.Compliance
             }
 
             var evidence = await _evidence.GetAsync(project.Id, evidenceId, cancellationToken) ?? throw new DomainException("Evidence not found");
-            if ((await _evidence.ListActiveLinksAsync(project.Id, cancellationToken)).Any(l => l.EvidenceId == evidence.Id && l.RequirementId == requirement.Id))
-            {
-                throw new DomainException($"{evidence.Title} is already linked to {requirement.Code}");
-            }
-
-            await _evidence.AddLinkAsync(EvidenceLink.Create(project.Id, evidence.Id, requirement.Id, user.Id, user.Role, Now), cancellationToken);
-            await _log.LogAsync(ActivityAction.EvidenceLinked, project.Id, $"{requirement.Code} (for the organisation): {evidence.Title}", cancellationToken);
+            await _evidenceLinks.LinkAsync(project, user, evidence, requirement, cancellationToken, $"{requirement.Code} (for the organisation): {evidence.Title}"); // US-240
             await _unitOfWork.SaveChangesAsync(cancellationToken);
         }
 

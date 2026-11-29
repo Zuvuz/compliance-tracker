@@ -37,6 +37,7 @@ namespace ComplianceTracker.Application
             services.AddScoped<RequirementDocumentService>();
             services.AddScoped<ComplianceService>();
             services.AddScoped<EvidenceService>(); // US-059
+            services.AddScoped<ProjectEvidenceLinks>(); // US-240
             services.AddScoped<EvidenceQueries>();
             services.AddScoped<EvidenceSuggestionService>(); // US-058
             services.AddScoped<VersionCarryOver>(); // US-069 R6
