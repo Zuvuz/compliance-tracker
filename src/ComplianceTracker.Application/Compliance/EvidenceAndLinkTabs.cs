@@ -70,7 +70,7 @@ namespace ComplianceTracker.Application.Compliance
             }
 
             // US-232: the evidence overview from the requirements already read, so they are read once
-            var evidence = await _evidence.ForProjectAsync(projectId, compliance, cancellationToken);
+            var evidence = await _evidence.ForProjectAsync(projectId, cancellationToken);
             return new LinkTabDto(compliance, evidence?.Evidence.Where(e => !e.IsExpired).Select(e => e.Evidence).ToList() ?? []);
         }
     }

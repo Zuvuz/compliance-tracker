@@ -228,7 +228,7 @@ namespace ComplianceTracker.Application.Reports
             check = check with { Frameworks = [.. check.Frameworks, AuditReadiness.Dates(withoutDate)] }; // US-195 R5
 
             // US-194 R5: the current phase's checklist items that are missing
-            return await _gates.LifecycleAsync(project.Id, compliance.Frameworks, cancellationToken) is { } lifecycle
+            return await _gates.LifecycleAsync(project.Id, cancellationToken) is { } lifecycle
                 ? check with { Frameworks = [.. check.Frameworks, AuditReadiness.Lifecycle(lifecycle)] }
                 : check;
         }

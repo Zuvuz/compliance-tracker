@@ -159,7 +159,7 @@ namespace ComplianceTracker.Application.Reports
             }
 
             // US-194 R2, R3: the lifecycle, every phase's checklist and the phase changes. US-197 R2: as PDF.
-            var lifecycle = await _gates.LifecycleAsync(project.Id, compliance.Frameworks, cancellationToken);
+            var lifecycle = await _gates.LifecycleAsync(project.Id, cancellationToken);
             if (lifecycle is not null)
             {
                 parts.Add(new PackagePart("lifecycle.pdf", Pdf(RequirementDossier.FromText("lifecycle.pdf", Projects.LifecycleReport.Text(project.Name, lifecycle, NameOf)), "Lifecycle"),

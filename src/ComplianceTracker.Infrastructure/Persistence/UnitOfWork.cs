@@ -18,10 +18,12 @@ namespace ComplianceTracker.Infrastructure.Persistence
         };
 
         private readonly ComplianceTrackerDbContext _db;
+        private readonly RequestReadCache _read;
 
-        public UnitOfWork(ComplianceTrackerDbContext db)
+        public UnitOfWork(ComplianceTrackerDbContext db, RequestReadCache read)
         {
             _db = db;
+            _read = read;
         }
 
         public async Task SaveChangesAsync(CancellationToken cancellationToken = default)
@@ -76,6 +78,9 @@ namespace ComplianceTracker.Infrastructure.Persistence
             {
                 await transaction.CommitAsync(cancellationToken);
             }
+
+            // US-238 Q19: what is read after a change is read again
+            _read.Clear();
         }
     }
 }

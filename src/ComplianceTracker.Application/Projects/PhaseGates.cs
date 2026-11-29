@@ -94,10 +94,9 @@ namespace ComplianceTracker.Application.Projects
             return Gate(project, to, facts, lines);
         }
 
-        // US-194: every phase's checklist and the phase changes, for the reports. "known" is the compliance a report has looked up
-        // already, so it is not looked up twice. Null for another organisation's project and for the organisation area.
-        public async Task<ProjectLifecycle?> LifecycleAsync(Guid projectId, IReadOnlyList<Compliance.FrameworkCompliance>? known = null,
-            CancellationToken cancellationToken = default)
+        // US-194: every phase's checklist and the phase changes, for the reports (US-238: the compliance a report has read is
+        // read once per request). Null for another organisation's project and for the organisation area.
+        public async Task<ProjectLifecycle?> LifecycleAsync(Guid projectId, CancellationToken cancellationToken = default)
         {
             if (await _member.FindOrganizationAsync(cancellationToken) is not { } organization
                 || await _projects.GetAsync(organization.Id, projectId, cancellationToken) is not { } project
@@ -106,7 +105,7 @@ namespace ComplianceTracker.Application.Projects
                 return null;
             }
 
-            var facts = await FactsAsync(organization, project, null, cancellationToken, known: known);
+            var facts = await FactsAsync(organization, project, null, cancellationToken);
             var lines = ChecklistRules.Lines(await ItemsAsync(organization, project, facts, cancellationToken), await _checklist.ListAsync(project.Id, cancellationToken), facts.Checklist);
             string NameOf(Guid? id) => organization.Users.FirstOrDefault(u => u.Id == id)?.Name ?? "Unknown";
             return new ProjectLifecycle(project.Phase, lines, LifecycleReport.History(await _log.ListAboutAsync(organization.Id, project.Id, cancellationToken), NameOf));
@@ -147,7 +146,7 @@ namespace ComplianceTracker.Application.Projects
         // Everything the gates and the checklist are worked out from, looked up once
         // "needs": what to look up; null for everything (a phase change)
         private async Task<AllFacts> FactsAsync(Organization organization, Project project, DateOnly? supportEndsOn, CancellationToken cancellationToken,
-            IReadOnlySet<ChecklistCheck>? needs = null, IReadOnlyList<Compliance.FrameworkCompliance>? known = null)
+            IReadOnlySet<ChecklistCheck>? needs = null)
         {
             bool Needs(params ChecklistCheck[] checks) => needs is null || checks.Any(needs.Contains);
             var classified = Needs(ChecklistCheck.Classification)
@@ -169,7 +168,7 @@ namespace ComplianceTracker.Application.Projects
 
             var risks = Needs(ChecklistCheck.Risks) ? (await _risks.ListAsync(project.Id, cancellationToken)).Count : 0;
             var frameworks = Needs(ChecklistCheck.Coverage, ChecklistCheck.Evidence)
-                ? known ?? (await _compliance.ForProjectAsync(project.Id, cancellationToken))?.Frameworks ?? []
+                ? (await _compliance.ForProjectAsync(project.Id, cancellationToken))?.Frameworks ?? []
                 : [];
             var findings = Needs(ChecklistCheck.Findings) ? await _scans.ListFindingsAsync(project.Id, cancellationToken) : [];
             var scanned = Needs(ChecklistCheck.Findings) && (await _scans.ListAsync(project.Id, cancellationToken)).Count > 0;

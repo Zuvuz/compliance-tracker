@@ -34,6 +34,7 @@ namespace ComplianceTracker.Application.Compliance
         private readonly Ai.IRequirementMappingRepository _crossMappings; // US-037
         private readonly IDocumentationDecisionRepository _documentation; // US-204
         private readonly OrganisationScopes _scopes; // US-115
+        private readonly RequestReadCache _cache; // US-238
 
         public ComplianceQueries(
             IProjectRepository projects,
@@ -56,8 +57,10 @@ namespace ComplianceTracker.Application.Compliance
             Ai.IRequirementMappingRepository crossMappings,
             Ai.INeedsActionSuggestionRepository needsAction,
             IDocumentationDecisionRepository documentation,
-            OrganisationScopes scopes)
+            OrganisationScopes scopes,
+            RequestReadCache cache)
         {
+            _cache = cache;
             _scopes = scopes;
             _documentation = documentation;
             _needsAction = needsAction;
@@ -103,7 +106,12 @@ namespace ComplianceTracker.Application.Compliance
 
         // US-209: the same for a given organisation, for the background job that measures the objectives without a
         // signed-in member. The caller makes sure the organisation is the right one.
-        public async Task<ProjectCompliance?> ForProjectAsync(Guid organizationId, Guid projectId, CancellationToken cancellationToken = default)
+        // US-238: read once per request; another project or organisation is its own entry, and saving reads it again
+        public Task<ProjectCompliance?> ForProjectAsync(Guid organizationId, Guid projectId, CancellationToken cancellationToken = default)
+            => _cache.GetOrReadAsync<ProjectCompliance>((nameof(ProjectCompliance), organizationId, projectId),
+                () => ReadAsync(organizationId, projectId, cancellationToken));
+
+        private async Task<ProjectCompliance?> ReadAsync(Guid organizationId, Guid projectId, CancellationToken cancellationToken)
         {
             if (await _projects.GetAsync(organizationId, projectId, cancellationToken) is not { } project)
             {
