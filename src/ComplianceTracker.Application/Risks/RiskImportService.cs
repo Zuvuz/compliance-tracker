@@ -43,7 +43,7 @@ namespace ComplianceTracker.Application.Risks
     // US-049: imports an existing risk register into a project's risks (US-042), all or nothing
     public class RiskImportService
     {
-        private readonly IProjectRepository _projects;
+        private readonly ProjectAccess _access;
         private readonly IRiskRepository _risks;
         private readonly IRiskImportRepository _imports;
         private readonly IEnumerable<IRiskSheetReader> _readers;
@@ -52,10 +52,10 @@ namespace ComplianceTracker.Application.Risks
         private readonly IUnitOfWork _unitOfWork;
         private readonly TimeProvider _clock;
 
-        public RiskImportService(IProjectRepository projects, IRiskRepository risks, IRiskImportRepository imports, IEnumerable<IRiskSheetReader> readers,
+        public RiskImportService(ProjectAccess access, IRiskRepository risks, IRiskImportRepository imports, IEnumerable<IRiskSheetReader> readers,
             CurrentMember member, IActivityLogger log, IUnitOfWork unitOfWork, TimeProvider clock)
         {
-            _projects = projects;
+            _access = access;
             _risks = risks;
             _imports = imports;
             _readers = readers;
@@ -72,7 +72,7 @@ namespace ComplianceTracker.Application.Risks
         // R8, R9: stores the file for the preview; nothing becomes a risk yet
         public async Task<RiskImport> UploadAsync(Guid projectId, string fileName, byte[] content, CancellationToken cancellationToken = default)
         {
-            var (_, user, project) = await OpenAsync(projectId, cancellationToken);
+            var (_, user, project) = await _access.RequireOpenAsync(projectId, Permission.ManageRisks, cancellationToken);
             var import = RiskImport.Create(project.Id, fileName, content, user.Id, Now);
             _ = Reader(import.FileName, content).Read(content); // a file that cannot be read is refused at once
             await _imports.AddAsync(import, content, cancellationToken);
@@ -83,14 +83,14 @@ namespace ComplianceTracker.Application.Risks
         // R2–R5: every row with its level and errors
         public async Task<RiskImportPreview> PreviewAsync(Guid projectId, Guid importId, CancellationToken cancellationToken = default)
         {
-            var (organization, _, project) = await OpenAsync(projectId, cancellationToken);
+            var (organization, _, project) = await _access.RequireOpenAsync(projectId, Permission.ManageRisks, cancellationToken);
             return await PreviewAsync(organization, project, importId, cancellationToken);
         }
 
         // R2, R4, R6, R7: all rows become risks, or none; logged once
         public async Task<int> ConfirmAsync(Guid projectId, Guid importId, bool importAnyway, CancellationToken cancellationToken = default)
         {
-            var (organization, user, project) = await OpenAsync(projectId, cancellationToken);
+            var (organization, user, project) = await _access.RequireOpenAsync(projectId, Permission.ManageRisks, cancellationToken);
             var preview = await PreviewAsync(organization, project, importId, cancellationToken);
             if (preview.Import.IsConfirmed)
             {
@@ -144,19 +144,6 @@ namespace ComplianceTracker.Application.Risks
         private IRiskSheetReader Reader(string fileName, byte[] content)
             => _readers.FirstOrDefault(r => r.CanRead(fileName, content))
                ?? throw new DomainException("Only CSV files and Excel workbooks (.xlsx) can be imported");
-
-        private async Task<(Organization Organization, User User, Project Project)> OpenAsync(Guid projectId, CancellationToken cancellationToken)
-        {
-            var (organization, user) = await _member.RequireAsync(Permission.ManageRisks, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken)
-                ?? throw new DomainException("Project not found");
-            if (project.IsClosed)
-            {
-                throw new DomainException("A project at end of support cannot be changed");
-            }
-
-            return (organization, user, project);
-        }
 
         private DateTime Now => _clock.GetUtcNow().UtcDateTime;
     }

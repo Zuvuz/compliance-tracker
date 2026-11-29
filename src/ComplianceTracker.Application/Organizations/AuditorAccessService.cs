@@ -28,7 +28,7 @@ namespace ComplianceTracker.Application.Organizations
     {
         private readonly IAuditorGrantRepository _grants;
         private readonly IInvitationRepository _invitations;
-        private readonly IProjectRepository _projects;
+        private readonly ProjectAccess _access;
         private readonly IMailSender _mail;
         private readonly ReminderOptions _links;
         private readonly CurrentMember _member;
@@ -36,12 +36,12 @@ namespace ComplianceTracker.Application.Organizations
         private readonly IUnitOfWork _unitOfWork;
         private readonly TimeProvider _clock;
 
-        public AuditorAccessService(IAuditorGrantRepository grants, IInvitationRepository invitations, IProjectRepository projects, IMailSender mail,
+        public AuditorAccessService(IAuditorGrantRepository grants, IInvitationRepository invitations, ProjectAccess access, IMailSender mail,
             ReminderOptions links, CurrentMember member, IActivityLogger log, IUnitOfWork unitOfWork, TimeProvider clock)
         {
             _grants = grants;
             _invitations = invitations;
-            _projects = projects;
+            _access = access;
             _mail = mail;
             _links = links;
             _member = member;
@@ -68,8 +68,7 @@ namespace ComplianceTracker.Application.Organizations
         // R1, R4: an invitation with the Auditor role, limited to the project and the dates when it is accepted
         public async Task<GrantResult> GrantAsync(Guid projectId, string? email, DateOnly? from, DateOnly? until, CancellationToken cancellationToken = default)
         {
-            var (organization, user) = await _member.RequireAsync(Permission.DecideCompliance, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken) ?? throw new DomainException("Project not found");
+            var (organization, user, project) = await _access.RequireAsync(projectId, Permission.DecideCompliance, cancellationToken);
             if (project.IsOrganisationArea)
             {
                 throw new DomainException("Give access to a product's project");

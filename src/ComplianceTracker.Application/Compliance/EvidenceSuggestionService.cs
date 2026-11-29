@@ -81,6 +81,7 @@ namespace ComplianceTracker.Application.Compliance
         private readonly ITestResultsReader _results;
         private readonly IPullRequestReader _pullRequests;
         private readonly CurrentMember _member;
+        private readonly ProjectAccess _access;
         private readonly IActivityLogger _log;
         private readonly IUnitOfWork _unitOfWork;
         private readonly TimeProvider _clock;
@@ -96,6 +97,7 @@ namespace ComplianceTracker.Application.Compliance
             ITestResultsReader results,
             IPullRequestReader pullRequests,
             CurrentMember member,
+            ProjectAccess access,
             IActivityLogger log,
             IUnitOfWork unitOfWork,
             TimeProvider clock)
@@ -110,6 +112,7 @@ namespace ComplianceTracker.Application.Compliance
             _results = results;
             _pullRequests = pullRequests;
             _member = member;
+            _access = access;
             _log = log;
             _unitOfWork = unitOfWork;
             _clock = clock;
@@ -137,7 +140,7 @@ namespace ComplianceTracker.Application.Compliance
         // one; blocked ones (a failing test) stay. Returns how many were accepted.
         public async Task<int> AcceptAllAsync(Guid projectId, string? sha256, CancellationToken cancellationToken = default)
         {
-            var (_, _, project) = await OpenProjectAsync(projectId, cancellationToken);
+            var (_, _, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
             var pending = (await _suggestions.ListAsync(project.Id, cancellationToken))
                 .Where(s => s.Source == EvidenceSourceKind.TestRun && s.ExternalId == sha256 && s.Status == EvidenceSuggestionStatus.Pending)
                 .Select(s => s.Id)
@@ -159,7 +162,7 @@ namespace ComplianceTracker.Application.Compliance
         // the suggestions that wait or are blocked are withdrawn; accepted ones stay, as they are evidence now
         public async Task<int> WithdrawTestResultsAsync(Guid projectId, string? sha256, string? reason, CancellationToken cancellationToken = default)
         {
-            var (_, _, project) = await OpenProjectAsync(projectId, cancellationToken);
+            var (_, _, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
             var text = Withdrawal.Reason(reason);
             var waiting = (await _suggestions.ListAsync(project.Id, cancellationToken))
                 .Where(s => s.Source == EvidenceSourceKind.TestRun && s.ExternalId == sha256
@@ -185,7 +188,7 @@ namespace ComplianceTracker.Application.Compliance
         // where the framework is the short name of one the project follows, as in the Compliance tab's address.
         public async Task<TestRunResult> UploadTestResultsAsync(Guid projectId, string fileName, byte[] content, CancellationToken cancellationToken = default)
         {
-            var (_, uploader, project) = await OpenProjectAsync(projectId, cancellationToken);
+            var (_, uploader, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
             if (content.Length == 0)
             {
                 throw new DomainException("Choose a test results file");
@@ -356,7 +359,7 @@ namespace ComplianceTracker.Application.Compliance
         // the passing scenarios and the results file's SHA-256; a pull request becomes a link.
         public async Task AcceptAsync(Guid projectId, Guid suggestionId, CancellationToken cancellationToken = default)
         {
-            var (organizationId, user, project) = await OpenProjectAsync(projectId, cancellationToken);
+            var (_, user, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
             var suggestion = await RequireAsync(project, suggestionId, cancellationToken);
             var requirement = (await RequirementsAsync(project, cancellationToken)).GetValueOrDefault(suggestion.RequirementId)
                 ?? throw new DomainException("The requirement is not in a framework version the project follows");
@@ -388,7 +391,7 @@ namespace ComplianceTracker.Application.Compliance
         // R5
         public async Task RejectAsync(Guid projectId, Guid suggestionId, string? reason, CancellationToken cancellationToken = default)
         {
-            var (organizationId, user, project) = await OpenProjectAsync(projectId, cancellationToken);
+            var (_, user, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
             var suggestion = await RequireAsync(project, suggestionId, cancellationToken);
             var code = (await RequirementsAsync(project, cancellationToken)).GetValueOrDefault(suggestion.RequirementId)?.Code ?? "?";
 
@@ -445,19 +448,6 @@ namespace ComplianceTracker.Application.Compliance
         private async Task<EvidenceSuggestion> RequireAsync(Project project, Guid suggestionId, CancellationToken cancellationToken)
             => (await _suggestions.ListAsync(project.Id, cancellationToken)).FirstOrDefault(s => s.Id == suggestionId)
                ?? throw new DomainException("The suggestion was not found");
-
-        private async Task<(Guid OrganizationId, Domain.Users.User User, Project Project)> OpenProjectAsync(Guid projectId, CancellationToken cancellationToken)
-        {
-            var (organization, user) = await _member.RequireAsync(Permission.LinkWork, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken)
-                ?? throw new DomainException("Project not found");
-            if (project.IsClosed)
-            {
-                throw new DomainException("A project at end of support cannot be changed");
-            }
-
-            return (organization.Id, user, project);
-        }
 
         private DateTime Now => _clock.GetUtcNow().UtcDateTime;
     }

@@ -10,7 +10,7 @@
 @{
     var project = Model.Project;
     var methods = project.RequirementMethods;
-    var canChooseMethods = !project.IsClosed && await Permissions.CanAsync(Permission.EditProjects);
+    var canChooseMethods = await Permissions.CanChangeAsync(project, Permission.EditProjects);
 }
 
 @* US-109: the Definition of Done and the audit of finished work items *@
@@ -138,7 +138,7 @@
                 · <span id="azure-token-status">Token set (changed @azure.TokenChangedAt.ToLocalTime().ToString("dd-MM-yyyy"))</span>
             </p>
         }
-        @if (!project.IsClosed && await Permissions.CanAsync(Permission.EditProjects))
+        @if (await Permissions.CanChangeAsync(project, Permission.EditProjects))
         {
             @* R1–R3: a read-only Personal Access Token (Work Items: Read), checked with Azure DevOps before anything is saved *@
             <form asp-action="LinkAzureDevOps" method="post" class="row g-2 mb-1" id="link-azure">

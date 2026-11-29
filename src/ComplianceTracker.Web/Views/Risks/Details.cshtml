@@ -14,10 +14,10 @@
 @{
     var risk = Model.Risk;
     var project = Model.Project;
-    var editable = !project.IsClosed && risk.Status != RiskStatus.Closed && await Permissions.CanAsync(Permission.ManageRisks);
-    var canDecide = !project.IsClosed && risk.Status != RiskStatus.Closed && await Permissions.CanAsync(Permission.DecideCompliance);
-    var canReopen = !project.IsClosed && await Permissions.CanAsync(Permission.DecideCompliance); // US-176
-    var canLinkWork = !project.IsClosed && await Permissions.CanAsync(Permission.LinkWork); // US-158 R5
+    var editable = risk.Status != RiskStatus.Closed && await Permissions.CanChangeAsync(project, Permission.ManageRisks);
+    var canDecide = risk.Status != RiskStatus.Closed && await Permissions.CanChangeAsync(project, Permission.DecideCompliance);
+    var canReopen = await Permissions.CanChangeAsync(project, Permission.DecideCompliance); // US-176
+    var canLinkWork = await Permissions.CanChangeAsync(project, Permission.LinkWork); // US-158 R5
     ViewData["Title"] = risk.Title;
 }
 

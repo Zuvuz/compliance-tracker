@@ -10,7 +10,7 @@
 @{
     var project = Model.Project;
     var frameworks = Model.Compliance?.Frameworks ?? [];
-    var canLock = !project.IsClosed && await Permissions.CanAsync(ComplianceTracker.Domain.Users.Permission.DecideCompliance);
+    var canLock = await Permissions.CanChangeAsync(project, ComplianceTracker.Domain.Users.Permission.DecideCompliance);
 }
 
 <section id="project-reports-tab">
@@ -306,8 +306,7 @@
                             }
                         </ul>
                     }
-                    @if (snapshot.Kind.StartsWith("traceability:management:", StringComparison.Ordinal) && !project.IsClosed
-                         && await Permissions.CanAsync(ComplianceTracker.Domain.Users.Permission.LinkWork) && Model.Compliance is { } reportCompliance)
+                    @if (snapshot.Kind.StartsWith("traceability:management:", StringComparison.Ordinal) && await Permissions.CanChangeAsync(project, ComplianceTracker.Domain.Users.Permission.LinkWork) && Model.Compliance is { } reportCompliance)
                     {
                         @* US-146 R8: a locked management report is evidence of the management review, e.g. ISO/IEC 27001 9.3 *@
                         <details class="small mt-1">
@@ -403,7 +402,7 @@
 @* US-182: read-only access to this project for an external auditor, for at most 30 days. Only for those who may decide
    compliance. Ids and classes used by the tests: #auditor-access, form#grant-auditor-access, #auditor-link,
    #auditor-grants rows with data-email (data-state) and form.revoke-auditor-access. *@
-@if (await Permissions.CanAsync(ComplianceTracker.Domain.Users.Permission.DecideCompliance) && !Model.Project.IsClosed)
+@if (await Permissions.CanChangeAsync(Model.Project, ComplianceTracker.Domain.Users.Permission.DecideCompliance))
 {
     var today = DateOnly.FromDateTime(Model.Now);
     <section class="card mt-3" id="auditor-access">

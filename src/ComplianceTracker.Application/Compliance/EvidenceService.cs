@@ -62,7 +62,7 @@ namespace ComplianceTracker.Application.Compliance
         // R3: suggestions per batch, as US-036
         public const int BatchSize = 4;
 
-        private readonly IProjectRepository _projects;
+        private readonly ProjectAccess _access;
         private readonly IFrameworkRepository _frameworks;
         private readonly IRequirementApplicabilityRepository _applicability;
         private readonly IEvidenceRepository _evidence;
@@ -84,7 +84,7 @@ namespace ComplianceTracker.Application.Compliance
         private readonly PassageChecker _checker; // US-205 R12
 
         public EvidenceService(
-            IProjectRepository projects,
+            ProjectAccess access,
             IFrameworkRepository frameworks,
             IRequirementApplicabilityRepository applicability,
             IEvidenceRepository evidence,
@@ -106,7 +106,7 @@ namespace ComplianceTracker.Application.Compliance
             _checker = checker;
             _limits = limits;
             _diagrams = diagrams;
-            _projects = projects;
+            _access = access;
             _frameworks = frameworks;
             _applicability = applicability;
             _evidence = evidence;
@@ -130,7 +130,7 @@ namespace ComplianceTracker.Application.Compliance
             Guid projectId, string title, string? url, string? fileName, byte[]? content, DateOnly? validUntil,
             CancellationToken cancellationToken = default)
         {
-            var (_, user, project) = await OpenProjectAsync(projectId, cancellationToken);
+            var (_, user, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
             Evidence evidence;
             byte[]? stored = null;
             if (content is { Length: > 0 })
@@ -182,14 +182,14 @@ namespace ComplianceTracker.Application.Compliance
         // R2: links the evidence to one or more requirements; pairs that are linked already are skipped
         public async Task LinkAsync(Guid projectId, Guid evidenceId, IReadOnlyCollection<Guid> requirementIds, CancellationToken cancellationToken = default)
         {
-            var (organizationId, user, project) = await OpenProjectAsync(projectId, cancellationToken);
+            var (organization, user, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
             var evidence = await RequireEvidenceAsync(project, evidenceId, cancellationToken);
             if (requirementIds.Count == 0)
             {
                 throw new DomainException("Choose at least one requirement");
             }
 
-            var requirements = await RequirementsOfProjectAsync(organizationId, project, cancellationToken);
+            var requirements = await RequirementsOfProjectAsync(organization.Id, project, cancellationToken);
             var notApplicable = (await _applicability.ListActiveAsync(project.Id, cancellationToken)).Select(a => a.RequirementId).ToHashSet();
             var links = await _evidence.ListActiveLinksAsync(project.Id, cancellationToken);
             var pending = (await _suggestions.ListAsync(project.Id, cancellationToken)).Where(s => s.IsPending && s.EvidenceId == evidence.Id).ToList();
@@ -223,11 +223,11 @@ namespace ComplianceTracker.Application.Compliance
         // R7: the link is kept as history
         public async Task UnlinkAsync(Guid projectId, Guid linkId, CancellationToken cancellationToken = default)
         {
-            var (organizationId, user, project) = await OpenProjectAsync(projectId, cancellationToken);
+            var (organization, user, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
             var link = (await _evidence.ListActiveLinksAsync(project.Id, cancellationToken)).FirstOrDefault(l => l.Id == linkId)
                 ?? throw new DomainException("The link was not found");
             var evidence = await RequireEvidenceAsync(project, link.EvidenceId, cancellationToken);
-            var requirements = await RequirementsOfProjectAsync(organizationId, project, cancellationToken);
+            var requirements = await RequirementsOfProjectAsync(organization.Id, project, cancellationToken);
 
             link.Remove(user.Id, Now);
             await _log.LogAsync(ActivityAction.EvidenceUnlinked, project.Id,
@@ -238,7 +238,7 @@ namespace ComplianceTracker.Application.Compliance
         // R7: off every requirement at once; the evidence and its links are kept as history
         public async Task RemoveAsync(Guid projectId, Guid evidenceId, CancellationToken cancellationToken = default)
         {
-            var (_, user, project) = await OpenProjectAsync(projectId, cancellationToken);
+            var (_, user, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
             var evidence = await RequireEvidenceAsync(project, evidenceId, cancellationToken);
             if (evidence.IsFromOrganisation)
             {
@@ -258,7 +258,7 @@ namespace ComplianceTracker.Application.Compliance
         // R3 ("Show more", US-036 R2): the next requirements; none that was ever suggested, linked or decided
         public async Task<int> ShowMoreAsync(Guid projectId, Guid evidenceId, CancellationToken cancellationToken = default)
         {
-            var (_, _, project) = await OpenProjectAsync(projectId, cancellationToken);
+            var (_, _, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
             var evidence = await RequireEvidenceAsync(project, evidenceId, cancellationToken);
             var content = evidence.IsFile ? await _evidence.GetContentAsync(evidence.Id, cancellationToken) : null;
 
@@ -276,10 +276,10 @@ namespace ComplianceTracker.Application.Compliance
         public async Task ApproveAsync(Guid projectId, Guid suggestionId, bool argumentConfirmed, CancellationToken cancellationToken = default)
         {
             SuggestionArgument.RequireConfirmed(argumentConfirmed);
-            var (organizationId, user, project) = await OpenProjectAsync(projectId, cancellationToken);
+            var (organization, user, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
             var suggestion = await RequireSuggestionAsync(project, suggestionId, cancellationToken);
             var evidence = await RequireEvidenceAsync(project, suggestion.EvidenceId, cancellationToken);
-            var requirement = (await RequirementsOfProjectAsync(organizationId, project, cancellationToken)).GetValueOrDefault(suggestion.RequirementId)
+            var requirement = (await RequirementsOfProjectAsync(organization.Id, project, cancellationToken)).GetValueOrDefault(suggestion.RequirementId)
                 ?? throw new DomainException("The requirement is not in a framework version the project follows");
 
             suggestion.Approve(user.Id, Now, user.Role, Now);
@@ -298,10 +298,10 @@ namespace ComplianceTracker.Application.Compliance
         // R4: a reason is needed; the pair is never suggested again
         public async Task RejectAsync(Guid projectId, Guid suggestionId, RejectionReason? reason, string? comment, CancellationToken cancellationToken = default)
         {
-            var (organizationId, user, project) = await OpenProjectAsync(projectId, cancellationToken);
+            var (organization, user, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
             var suggestion = await RequireSuggestionAsync(project, suggestionId, cancellationToken);
             var evidence = await RequireEvidenceAsync(project, suggestion.EvidenceId, cancellationToken);
-            var rejectedRequirement = (await RequirementsOfProjectAsync(organizationId, project, cancellationToken)).GetValueOrDefault(suggestion.RequirementId);
+            var rejectedRequirement = (await RequirementsOfProjectAsync(organization.Id, project, cancellationToken)).GetValueOrDefault(suggestion.RequirementId);
             var code = rejectedRequirement?.Code ?? "?";
 
             suggestion.Reject(reason, comment, user.Id, Now, user.Role);
@@ -318,7 +318,7 @@ namespace ComplianceTracker.Application.Compliance
         // R5: evidence shows that a user story or product requirement is done
         public async Task LinkStoryAsync(Guid projectId, Guid evidenceId, Guid workItemId, CancellationToken cancellationToken = default)
         {
-            var (_, user, project) = await OpenProjectAsync(projectId, cancellationToken);
+            var (_, user, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
             var evidence = await RequireEvidenceAsync(project, evidenceId, cancellationToken);
             var story = await RequireStoryAsync(project, workItemId, cancellationToken);
             await AddStoryLinkAsync(project, evidence, story, user, LinkSource.Manual, cancellationToken);
@@ -328,7 +328,7 @@ namespace ComplianceTracker.Application.Compliance
         // US-174: returns the evidence and the story, so the link can be put back (Undo)
         public async Task<(Guid EvidenceId, Guid WorkItemId, string Name)> UnlinkStoryAsync(Guid projectId, Guid linkId, CancellationToken cancellationToken = default)
         {
-            var (_, user, project) = await OpenProjectAsync(projectId, cancellationToken);
+            var (_, user, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
             var link = (await _stories.ListActiveLinksAsync(project.Id, cancellationToken)).FirstOrDefault(l => l.Id == linkId)
                 ?? throw new DomainException("The link was not found");
             var evidence = await RequireEvidenceAsync(project, link.EvidenceId, cancellationToken);
@@ -342,11 +342,11 @@ namespace ComplianceTracker.Application.Compliance
         // US-145 R6: a person takes back the rejection of a requirement suggestion; it can be suggested again at once
         public async Task UndoRejectionAsync(Guid projectId, Guid suggestionId, CancellationToken cancellationToken = default)
         {
-            var (organizationId, _, project) = await OpenProjectAsync(projectId, cancellationToken);
+            var (organization, _, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
             var suggestion = await RequireSuggestionAsync(project, suggestionId, cancellationToken);
             var evidence = await RequireEvidenceAsync(project, suggestion.EvidenceId, cancellationToken);
             suggestion.UndoRejection();
-            var code = (await RequirementsOfProjectAsync(organizationId, project, cancellationToken)).GetValueOrDefault(suggestion.RequirementId)?.Code ?? "?";
+            var code = (await RequirementsOfProjectAsync(organization.Id, project, cancellationToken)).GetValueOrDefault(suggestion.RequirementId)?.Code ?? "?";
             await _log.LogAsync(ActivityAction.SuggestionRejectionUndone, project.Id, $"Evidence {code}: {evidence.Title}", cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
         }
@@ -356,7 +356,7 @@ namespace ComplianceTracker.Application.Compliance
         public async Task ApproveStoryAsync(Guid projectId, Guid suggestionId, bool argumentConfirmed, CancellationToken cancellationToken = default)
         {
             SuggestionArgument.RequireConfirmed(argumentConfirmed);
-            var (_, user, project) = await OpenProjectAsync(projectId, cancellationToken);
+            var (_, user, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
             var suggestion = await RequireStorySuggestionAsync(project, suggestionId, cancellationToken);
             var evidence = await RequireEvidenceAsync(project, suggestion.EvidenceId, cancellationToken);
             var story = await RequireStoryAsync(project, suggestion.WorkItemId, cancellationToken);
@@ -368,7 +368,7 @@ namespace ComplianceTracker.Application.Compliance
 
         public async Task RejectStoryAsync(Guid projectId, Guid suggestionId, RejectionReason? reason, string? comment, CancellationToken cancellationToken = default)
         {
-            var (_, user, project) = await OpenProjectAsync(projectId, cancellationToken);
+            var (_, user, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
             var suggestion = await RequireStorySuggestionAsync(project, suggestionId, cancellationToken);
             var evidence = await RequireEvidenceAsync(project, suggestion.EvidenceId, cancellationToken);
             var story = (await _workItems.ListAsync(project.Id, cancellationToken)).FirstOrDefault(w => w.Id == suggestion.WorkItemId);
@@ -385,15 +385,15 @@ namespace ComplianceTracker.Application.Compliance
         // R8: a locked management report (US-050) used as evidence for one requirement, e.g. ISO/IEC 27001 9.3
         public async Task<Evidence> AddFromReportAsync(Guid projectId, Guid snapshotId, Guid requirementId, CancellationToken cancellationToken = default)
         {
-            var (organizationId, user, project) = await OpenProjectAsync(projectId, cancellationToken);
-            var (snapshot, content) = await _reports.LockedAsync(organizationId, snapshotId, cancellationToken)
+            var (organization, user, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
+            var (snapshot, content) = await _reports.LockedAsync(organization.Id, snapshotId, cancellationToken)
                 ?? throw new DomainException("The locked report was not found");
             if (snapshot.ProjectId != project.Id || !snapshot.Kind.StartsWith("traceability:management:", StringComparison.Ordinal))
             {
                 throw new DomainException("Only a locked management report of this project can be used as evidence");
             }
 
-            var requirement = (await RequirementsOfProjectAsync(organizationId, project, cancellationToken)).GetValueOrDefault(requirementId)
+            var requirement = (await RequirementsOfProjectAsync(organization.Id, project, cancellationToken)).GetValueOrDefault(requirementId)
                 ?? throw new DomainException("The requirement is not in a framework version the project follows");
             if ((await _applicability.ListActiveAsync(project.Id, cancellationToken)).Any(a => a.RequirementId == requirement.Id))
             {
@@ -566,19 +566,6 @@ namespace ComplianceTracker.Application.Compliance
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             _rationales.Wake();
             return made.Count + stories;
-        }
-
-        private async Task<(Guid OrganizationId, User User, Project Project)> OpenProjectAsync(Guid projectId, CancellationToken cancellationToken)
-        {
-            var (organization, user) = await _member.RequireAsync(Permission.LinkWork, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken)
-                ?? throw new DomainException("Project not found");
-            if (project.IsClosed)
-            {
-                throw new DomainException("A project at end of support cannot be changed");
-            }
-
-            return (organization.Id, user, project);
         }
 
         private async Task<Evidence> RequireEvidenceAsync(Project project, Guid evidenceId, CancellationToken cancellationToken)

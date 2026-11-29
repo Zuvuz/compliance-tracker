@@ -22,6 +22,7 @@ namespace ComplianceTracker.Application.WorkItems
         private readonly IWorkItemNotifier _notifier;
         private readonly ISecretProtector _secrets;
         private readonly CurrentMember _member;
+        private readonly ProjectAccess _access;
         private readonly IActivityLogger _log;
         private readonly IUnitOfWork _unitOfWork;
         private readonly TimeProvider _clock;
@@ -37,6 +38,7 @@ namespace ComplianceTracker.Application.WorkItems
             IWorkItemNotifier notifier,
             ISecretProtector secrets,
             CurrentMember member,
+            ProjectAccess access,
             IActivityLogger log,
             IUnitOfWork unitOfWork,
             TimeProvider clock,
@@ -54,6 +56,7 @@ namespace ComplianceTracker.Application.WorkItems
             _notifier = notifier;
             _secrets = secrets;
             _member = member;
+            _access = access;
             _log = log;
             _unitOfWork = unitOfWork;
             _clock = clock;
@@ -76,9 +79,7 @@ namespace ComplianceTracker.Application.WorkItems
                 return;
             }
 
-            var (organization, user) = await _member.RequireAsync(Permission.EditProjects, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken)
-                ?? throw new DomainException("Project not found");
+            var (organization, user, project) = await _access.RequireAsync(projectId, Permission.EditProjects, cancellationToken);
 
             // R6: a new token, or the one already stored for the same organisation
             var value = string.IsNullOrWhiteSpace(token)
@@ -136,9 +137,7 @@ namespace ComplianceTracker.Application.WorkItems
         // US-107 R3, R5
         public async Task ChooseGitHubProjectAsync(Guid projectId, int number, CancellationToken cancellationToken = default)
         {
-            var (organization, user) = await _member.RequireAsync(Permission.EditProjects, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken)
-                ?? throw new DomainException("Project not found");
+            var (organization, user, project) = await _access.RequireAsync(projectId, Permission.EditProjects, cancellationToken);
             var link = project.GitHub is { IsProject: true } l ? l : throw new DomainException("Link the project to a GitHub organisation first");
             var token = Token(link) ?? throw new DomainException("Reading a GitHub Project needs a token with read access to projects");
 
@@ -179,9 +178,7 @@ namespace ComplianceTracker.Application.WorkItems
         // R1, R10: links the project to a public repository (or another one). Logged with the repository.
         public async Task LinkGitHubAsync(Guid projectId, string repository, string? label, CancellationToken cancellationToken = default)
         {
-            var (organization, user) = await _member.RequireAsync(Permission.EditProjects, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken)
-                ?? throw new DomainException("Project not found");
+            var (_, user, project) = await _access.RequireAsync(projectId, Permission.EditProjects, cancellationToken);
 
             if (project.LinkGitHub(repository, label, user.Id, Now))
             {
@@ -194,7 +191,7 @@ namespace ComplianceTracker.Application.WorkItems
         // US-031 R2, R3, R5: checks the token with GitHub, then stores it encrypted. Logged without the value.
         public async Task SetGitHubTokenAsync(Guid projectId, string token, CancellationToken cancellationToken = default)
         {
-            var project = await LinkedProjectAsync(projectId, cancellationToken);
+            var project = await LinkedProjectAsync(projectId, Permission.EditProjects, cancellationToken);
             var link = project.GitHub!;
             var value = (token ?? "").Trim();
             if (value.Length == 0)
@@ -227,7 +224,7 @@ namespace ComplianceTracker.Application.WorkItems
         // US-031 R3, R5
         public async Task RemoveGitHubTokenAsync(Guid projectId, CancellationToken cancellationToken = default)
         {
-            var project = await LinkedProjectAsync(projectId, cancellationToken);
+            var project = await LinkedProjectAsync(projectId, Permission.EditProjects, cancellationToken);
             if (project.GitHub!.RemoveToken(Now))
             {
                 await _log.LogAsync(ActivityAction.AccessTokenChanged, project.Id, "GitHub token removed", cancellationToken);
@@ -239,18 +236,13 @@ namespace ComplianceTracker.Application.WorkItems
         // US-030 R7, R11: every source the project is linked to (GitHub, Azure DevOps), one after the other
         public async Task<SyncResult> SyncNowAsync(Guid projectId, CancellationToken cancellationToken = default)
         {
-            var (organization, user) = await _member.RequireAsync(Permission.LinkWork, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken)
-                ?? throw new DomainException("Project not found");
+            var (_, user, project) = await _access.RequireAsync(projectId, Permission.LinkWork, cancellationToken);
             if (project.GitHub is null && project.AzureDevOps is null)
             {
                 throw new DomainException("Link the project to a GitHub repository or an Azure DevOps project first");
             }
 
-            if (project.IsClosed)
-            {
-                throw new DomainException("A project at end of support cannot be changed");
-            }
+            project.EnsureOpen();
 
             var result = project.GitHub is null ? null : await SyncAsync(project, user.Id, cancellationToken);
             if (project.AzureDevOps is not null)
@@ -263,21 +255,16 @@ namespace ComplianceTracker.Application.WorkItems
         }
 
         // The member's own project, which must be linked to GitHub
-        private async Task<Project> LinkedProjectAsync(Guid projectId, CancellationToken cancellationToken, Permission permission = Permission.EditProjects)
+        private async Task<Project> LinkedProjectAsync(Guid projectId, Permission permission, CancellationToken cancellationToken)
         {
-            var (organization, _) = await _member.RequireAsync(permission, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken)
-                ?? throw new DomainException("Project not found");
+            var (_, _, project) = await _access.RequireAsync(projectId, permission, cancellationToken);
 
             if (project.GitHub is null)
             {
                 throw new DomainException("Link the project to a GitHub repository first");
             }
 
-            if (project.IsClosed)
-            {
-                throw new DomainException("A project at end of support cannot be changed");
-            }
+            project.EnsureOpen();
 
             return project;
         }

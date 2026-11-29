@@ -72,6 +72,7 @@ namespace ComplianceTracker.Application.Projects
         private readonly IFrameworkRepository _frameworks;
         private readonly IClassificationRepository _classifications;
         private readonly CurrentMember _member;
+        private readonly ProjectAccess _access;
         private readonly IActivityLogger _log;
         private readonly Ai.IApplicabilitySuggestionRepository _applicabilitySuggestions;
         private readonly Ai.NeedsActionReassessments _reassessments; // US-156
@@ -80,7 +81,7 @@ namespace ComplianceTracker.Application.Projects
 
         public ClassificationService(
             IProjectRepository projects, IFrameworkRepository frameworks, IClassificationRepository classifications,
-            CurrentMember member, IActivityLogger log, IUnitOfWork unitOfWork, TimeProvider clock,
+            CurrentMember member, ProjectAccess access, IActivityLogger log, IUnitOfWork unitOfWork, TimeProvider clock,
             Ai.IApplicabilitySuggestionRepository applicabilitySuggestions,
             Ai.NeedsActionReassessments reassessments)
         {
@@ -90,6 +91,7 @@ namespace ComplianceTracker.Application.Projects
             _frameworks = frameworks;
             _classifications = classifications;
             _member = member;
+            _access = access;
             _log = log;
             _unitOfWork = unitOfWork;
             _clock = clock;
@@ -98,13 +100,7 @@ namespace ComplianceTracker.Application.Projects
         // R1–R4, R7
         public async Task ClassifyAsync(Guid projectId, Guid frameworkId, string? classCode, string? reason, CancellationToken cancellationToken = default)
         {
-            var (organization, user) = await _member.RequireAsync(Permission.DecideCompliance, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken)
-                ?? throw new DomainException("Project not found");
-            if (project.IsClosed)
-            {
-                throw new DomainException("A project at end of support cannot be changed");
-            }
+            var (organization, user, project) = await _access.RequireOpenAsync(projectId, Permission.DecideCompliance, cancellationToken);
 
             var framework = project.FrameworkInUse(frameworkId) is null
                 ? null

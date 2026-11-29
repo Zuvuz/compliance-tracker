@@ -28,6 +28,7 @@ namespace ComplianceTracker.Application.Projects
         private readonly PhaseGates _gates;
         private readonly IFrameworkRepository _frameworks;
         private readonly CurrentMember _member;
+        private readonly ProjectAccess _access;
         private readonly IActivityLogger _log;
         private readonly IUnitOfWork _unitOfWork;
         private readonly TimeProvider _clock;
@@ -42,6 +43,7 @@ namespace ComplianceTracker.Application.Projects
             IProjectRepository projects,
             IFrameworkRepository frameworks,
             CurrentMember member,
+            ProjectAccess access,
             IActivityLogger log,
             IUnitOfWork unitOfWork,
             TimeProvider clock,
@@ -61,6 +63,7 @@ namespace ComplianceTracker.Application.Projects
             _projects = projects;
             _frameworks = frameworks;
             _member = member;
+            _access = access;
             _log = log;
             _unitOfWork = unitOfWork;
             _clock = clock;
@@ -117,7 +120,7 @@ namespace ComplianceTracker.Application.Projects
             CancellationToken cancellationToken = default,
             uint? expectedVersion = null)
         {
-            var project = await ProjectAsync(projectId, cancellationToken);
+            var (_, _, project) = await _access.RequireAsync(projectId, Permission.EditProjects, cancellationToken);
             Concurrency.Ensure(project.Version, expectedVersion); // US-092
 
             var changes = project.Update(name, description, intendedPurpose, scope);
@@ -154,7 +157,7 @@ namespace ComplianceTracker.Application.Projects
             CancellationToken cancellationToken = default, DateOnly? lastPlacedOnMarket = null, DateOnly? keepUntil = null,
             string? gateReason = null)
         {
-            var project = await ProjectAsync(projectId, cancellationToken);
+            var (_, _, project) = await _access.RequireAsync(projectId, Permission.EditProjects, cancellationToken);
             var today = _clock.Today();
 
             if (phase == LifecyclePhase.EndOfSupport && project.Phase != LifecyclePhase.EndOfSupport)
@@ -265,7 +268,7 @@ namespace ComplianceTracker.Application.Projects
         // US-104 R2, R4: the methods the project uses to describe its requirements (EditProjects), logged with old and new
         public async Task ChangeRequirementMethodsAsync(Guid projectId, RequirementMethods methods, CancellationToken cancellationToken = default)
         {
-            var project = await ProjectAsync(projectId, cancellationToken);
+            var (_, _, project) = await _access.RequireAsync(projectId, Permission.EditProjects, cancellationToken);
 
             var change = project.ChangeRequirementMethods(methods);
             if (change is null)
@@ -281,9 +284,7 @@ namespace ComplianceTracker.Application.Projects
         // US-028 R1, R6: archive instead of delete; logged with user, project and time
         public async Task ArchiveAsync(Guid projectId, CancellationToken cancellationToken = default)
         {
-            var (organization, user) = await _member.RequireAsync(Permission.EditProjects, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken)
-                ?? throw new DomainException("Project not found");
+            var (_, user, project) = await _access.RequireAsync(projectId, Permission.EditProjects, cancellationToken);
 
             project.Archive(user.Id, Now);
             await _log.LogAsync(ActivityAction.ProjectArchived, project.Id, project.Name, cancellationToken);
@@ -293,9 +294,7 @@ namespace ComplianceTracker.Application.Projects
         // US-028 R4, R6
         public async Task RestoreAsync(Guid projectId, CancellationToken cancellationToken = default)
         {
-            var (organization, _) = await _member.RequireAsync(Permission.EditProjects, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken)
-                ?? throw new DomainException("Project not found");
+            var (_, _, project) = await _access.RequireAsync(projectId, Permission.EditProjects, cancellationToken);
 
             project.Restore();
             await _log.LogAsync(ActivityAction.ProjectRestored, project.Id, project.Name, cancellationToken);
@@ -304,9 +303,7 @@ namespace ComplianceTracker.Application.Projects
 
         public async Task SetExcludedFromAiSharingAsync(Guid projectId, bool excluded, CancellationToken cancellationToken = default)
         {
-            var (organization, user) = await _member.RequireAsync(Permission.EditProjects, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken)
-                ?? throw new DomainException("Project not found");
+            var (_, user, project) = await _access.RequireAsync(projectId, Permission.EditProjects, cancellationToken);
 
             var change = project.SetExcludedFromAiSharing(excluded, user.Id, Now);
             if (change is null)
@@ -321,9 +318,7 @@ namespace ComplianceTracker.Application.Projects
         // US-103 R2–R4, R6: set the vulnerability contact (EditProjects), or clear it to go back to the default; logged
         public async Task SetVulnerabilityContactAsync(Guid projectId, string? email, CancellationToken cancellationToken = default)
         {
-            var (organization, _) = await _member.RequireAsync(Permission.EditProjects, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken)
-                ?? throw new DomainException("Project not found");
+            var (organization, _, project) = await _access.RequireAsync(projectId, Permission.EditProjects, cancellationToken);
 
             var change = project.SetVulnerabilityContact(email, VulnerabilityContact.Default(organization.Members));
             if (change is null)
@@ -338,7 +333,7 @@ namespace ComplianceTracker.Application.Projects
         // US-025 R2, R3, R5: set or move the support end date, logged with old and new
         public async Task SetSupportPeriodAsync(Guid projectId, DateOnly endsOn, string? reason, CancellationToken cancellationToken = default)
         {
-            var project = await ProjectAsync(projectId, cancellationToken);
+            var (_, _, project) = await _access.RequireAsync(projectId, Permission.EditProjects, cancellationToken);
             var change = project.SetSupportPeriod(endsOn, reason, _clock.Today());
             if (change is null)
             {
@@ -409,21 +404,11 @@ namespace ComplianceTracker.Application.Projects
             await _unitOfWork.SaveChangesAsync(cancellationToken);
         }
 
-        // The user's own project; other organisations' projects are "not found"
-        private async Task<Project> ProjectAsync(Guid projectId, CancellationToken cancellationToken)
-        {
-            var (organization, _) = await _member.RequireAsync(Permission.EditProjects, cancellationToken);
-            return await _projects.GetAsync(organization.Id, projectId, cancellationToken)
-                ?? throw new DomainException("Project not found");
-        }
-
         // The user, the project and the framework; all must belong to (or be followed by) the user's organisation
         private async Task<(Guid UserId, Project Project, Framework Framework)> LoadAsync(
             Guid projectId, Guid frameworkId, CancellationToken cancellationToken, bool mayEnable = false)
         {
-            var (organization, user) = await _member.RequireAsync(Permission.EditProjects, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken)
-                ?? throw new DomainException("Project not found");
+            var (organization, user, project) = await _access.RequireAsync(projectId, Permission.EditProjects, cancellationToken);
             var framework = await _frameworks.GetAvailableAsync(organization.Id, frameworkId, cancellationToken);
             if (framework is null && mayEnable)
             {

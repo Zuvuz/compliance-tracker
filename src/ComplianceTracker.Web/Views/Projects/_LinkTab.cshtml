@@ -15,8 +15,8 @@
 @{
     var project = Model.Project;
     var link = Model.LinkPage;
-    var canLink = !project.IsClosed && await Permissions.CanAsync(Permission.LinkWork);
-    var canDecide = !project.IsClosed && await Permissions.CanAsync(Permission.DecideCompliance);
+    var canLink = await Permissions.CanChangeAsync(project, Permission.LinkWork);
+    var canDecide = await Permissions.CanChangeAsync(project, Permission.DecideCompliance);
     var chosen = link?.Chosen;
     var code = chosen?.Requirement.Code;
     var here = link is null ? null : ReturnAddress.ForLink(link.Sub, code, link.Filter); // US-228: every form comes back to the Link page

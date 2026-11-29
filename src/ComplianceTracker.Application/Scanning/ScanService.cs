@@ -67,6 +67,7 @@ namespace ComplianceTracker.Application.Scanning
         private readonly IGitHubSecurityAlerts _alerts;
         private readonly ISecretProtector _secrets;
         private readonly CurrentMember _member;
+        private readonly ProjectAccess _access;
         private readonly IActivityLogger _log;
         private readonly IUnitOfWork _unitOfWork;
         private readonly TimeProvider _clock;
@@ -74,7 +75,7 @@ namespace ComplianceTracker.Application.Scanning
         private readonly Security.SecurityEventSuggestionService _suggestions;
 
         public ScanService(
-            IProjectRepository projects, IScanRepository scans, IEnumerable<IScanImporter> importers, CurrentMember member,
+            IProjectRepository projects, IScanRepository scans, IEnumerable<IScanImporter> importers, CurrentMember member, ProjectAccess access,
             IActivityLogger log, IUnitOfWork unitOfWork, TimeProvider clock, IGitHubSecurityAlerts alerts, ISecretProtector secrets,
             IScanUploadTokenRepository tokens,
             Security.SecurityEventSuggestionService suggestions)
@@ -87,6 +88,7 @@ namespace ComplianceTracker.Application.Scanning
             _scans = scans;
             _importers = importers;
             _member = member;
+            _access = access;
             _log = log;
             _unitOfWork = unitOfWork;
             _clock = clock;
@@ -95,13 +97,13 @@ namespace ComplianceTracker.Application.Scanning
         // R1–R3, R7: reads the file and matches its results with the tool's findings by fingerprint
         public async Task<Scan> UploadAsync(Guid projectId, string fileName, byte[] content, CancellationToken cancellationToken = default)
         {
-            var (userId, project) = await OpenProjectAsync(projectId, cancellationToken);
+            var (_, user, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
             if (content.Length > Scan.MaxSizeInBytes)
             {
                 throw new DomainException("The scan is larger than 50 MB");
             }
 
-            var scan = await ImportAsync(project, userId, fileName, content, ScanSource.Upload, cancellationToken);
+            var scan = await ImportAsync(project, user.Id, fileName, content, ScanSource.Upload, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             return scan;
         }
@@ -110,8 +112,8 @@ namespace ComplianceTracker.Application.Scanning
         // not be read is a warning (#52), so it is not shown as if it went well.
         public async Task<IReadOnlyList<FetchLine>> FetchFromGitHubAsync(Guid projectId, CancellationToken cancellationToken = default)
         {
-            var (userId, project) = await OpenProjectAsync(projectId, cancellationToken);
-            var lines = await FetchAsync(project, userId, cancellationToken);
+            var (_, user, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
+            var lines = await FetchAsync(project, user.Id, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             return lines;
         }
@@ -275,11 +277,11 @@ namespace ComplianceTracker.Application.Scanning
         // R4: accepted with a reason; logged
         public async Task AcceptFindingAsync(Guid projectId, Guid findingId, string? reason, CancellationToken cancellationToken = default)
         {
-            var (userId, project) = await OpenProjectAsync(projectId, cancellationToken);
+            var (_, user, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
             var finding = (await _scans.ListFindingsAsync(project.Id, cancellationToken)).FirstOrDefault(f => f.Id == findingId)
                 ?? throw new DomainException("Finding not found");
 
-            finding.Accept(reason, userId, Now);
+            finding.Accept(reason, user.Id, Now);
             await _log.LogAsync(ActivityAction.FindingAccepted, project.Id, $"{finding.RuleId} accepted: {finding.AcceptedReason}", cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
         }
@@ -289,7 +291,7 @@ namespace ComplianceTracker.Application.Scanning
         // changed are as before. The suggested security events made only from its findings are withdrawn too.
         public async Task WithdrawAsync(Guid projectId, Guid scanId, string? reason, CancellationToken cancellationToken = default)
         {
-            var (userId, project) = await OpenProjectAsync(projectId, cancellationToken);
+            var (_, user, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
             var scan = await _scans.GetAsync(project.Id, scanId, cancellationToken) ?? throw new DomainException("Scan not found");
             var newest = (await _scans.ListAsync(project.Id, cancellationToken))
                 .Where(s => string.Equals(s.Tool, scan.Tool, StringComparison.OrdinalIgnoreCase))
@@ -299,7 +301,7 @@ namespace ComplianceTracker.Application.Scanning
                 throw new DomainException("Only the newest scan of a tool can be withdrawn");
             }
 
-            scan.Withdraw(reason, userId, Now);
+            scan.Withdraw(reason, user.Id, Now);
             var findings = (await _scans.ListFindingsAsync(project.Id, cancellationToken))
                 .Where(f => string.Equals(f.Tool, scan.Tool, StringComparison.OrdinalIgnoreCase)).ToList();
             var withdrawn = findings.Where(f => f.FirstScanId == scan.Id).Select(f => f.Id).ToHashSet();
@@ -319,7 +321,7 @@ namespace ComplianceTracker.Application.Scanning
         // US-176 R1: an acceptance made by mistake; the finding is open again
         public async Task UndoAcceptFindingAsync(Guid projectId, Guid findingId, CancellationToken cancellationToken = default)
         {
-            var (_, project) = await OpenProjectAsync(projectId, cancellationToken);
+            var (_, _, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
             var finding = (await _scans.ListFindingsAsync(project.Id, cancellationToken)).FirstOrDefault(f => f.Id == findingId)
                 ?? throw new DomainException("Finding not found");
             var reason = finding.AcceptedReason;
@@ -360,20 +362,6 @@ namespace ComplianceTracker.Application.Scanning
             }
 
             return (scan, content);
-        }
-
-        // R6: LinkWork; US-024 R4: nothing changes at end of support
-        private async Task<(Guid UserId, Domain.Projects.Project Project)> OpenProjectAsync(Guid projectId, CancellationToken cancellationToken)
-        {
-            var (organization, user) = await _member.RequireAsync(Permission.LinkWork, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken)
-                ?? throw new DomainException("Project not found");
-            if (project.IsClosed)
-            {
-                throw new DomainException("A project at end of support cannot be changed");
-            }
-
-            return (user.Id, project);
         }
 
         private DateTime Now => _clock.GetUtcNow().UtcDateTime;

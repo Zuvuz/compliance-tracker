@@ -87,7 +87,7 @@ namespace ComplianceTracker.Application.Ai
         public const int PerKind = 3;
         public const int MeasuresPerRisk = 4;
 
-        private readonly IProjectRepository _projects;
+        private readonly ProjectAccess _access;
         private readonly IFrameworkRepository _frameworks;
         private readonly IWorkItemRepository _workItems;
         private readonly IRequirementLinkRepository _links;
@@ -103,19 +103,18 @@ namespace ComplianceTracker.Application.Ai
         private readonly IRationaleWriter _writer;
         private readonly IRationaleQueue _rationales;
         private readonly IAiLimits _limits;
-        private readonly CurrentMember _member;
         private readonly IActivityLogger _log;
         private readonly IUnitOfWork _unitOfWork;
         private readonly TimeProvider _clock;
 
         public AskTheAiService(
-            IProjectRepository projects, IFrameworkRepository frameworks, IWorkItemRepository workItems, IRequirementLinkRepository links,
+            ProjectAccess access, IFrameworkRepository frameworks, IWorkItemRepository workItems, IRequirementLinkRepository links,
             IRequirementApplicabilityRepository applicability, IMappingSuggestionRepository storySuggestions, IEvidenceRepository evidence,
             IEvidenceLinkSuggestionRepository evidenceSuggestions, IEvidenceTextReader text, IStoryDraftRepository drafts,
             Risks.IRiskRepository risks, IRiskMeasureSuggestionRepository measures, IAiModels models, IRationaleQueue rationales,
-            IAiLimits limits, CurrentMember member, IActivityLogger log, IUnitOfWork unitOfWork, TimeProvider clock)
+            IAiLimits limits, IActivityLogger log, IUnitOfWork unitOfWork, TimeProvider clock)
         {
-            _projects = projects;
+            _access = access;
             _frameworks = frameworks;
             _workItems = workItems;
             _links = links;
@@ -131,7 +130,6 @@ namespace ComplianceTracker.Application.Ai
             _writer = models.Writer(AiTask.GapDrafts);
             _rationales = rationales;
             _limits = limits;
-            _member = member;
             _log = log;
             _unitOfWork = unitOfWork;
             _clock = clock;
@@ -143,8 +141,8 @@ namespace ComplianceTracker.Application.Ai
 
         public async Task<AskResult> AskAboutRequirementAsync(Guid projectId, Guid requirementId, CancellationToken cancellationToken = default)
         {
-            var (organizationId, _, project) = await OpenAsync(projectId, Permission.LinkWork, cancellationToken);
-            var requirement = (await RequirementsAsync(organizationId, project, cancellationToken)).GetValueOrDefault(requirementId)
+            var (organization, _, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
+            var requirement = (await RequirementsAsync(organization.Id, project, cancellationToken)).GetValueOrDefault(requirementId)
                 ?? throw new DomainException("The requirement is not in a framework version the project follows");
             if ((await _applicability.ListActiveAsync(project.Id, cancellationToken)).Any(a => a.RequirementId == requirement.Id))
             {
@@ -278,10 +276,10 @@ namespace ComplianceTracker.Application.Ai
             Guid projectId, Guid draftId, string? title, string? role, string? story, string? rules, string? examples, CancellationToken cancellationToken = default,
             string? postconditions = null)
         {
-            var (organizationId, user, project) = await OpenAsync(projectId, Permission.LinkWork, cancellationToken);
+            var (organization, user, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
             var draft = await DraftOfAsync(project, draftId, cancellationToken);
             draft.Accept(title, role, story, rules, examples, user.Id, Now, user.Role, postconditions);
-            var requirements = await RequirementsAsync(organizationId, project, cancellationToken);
+            var requirements = await RequirementsAsync(organization.Id, project, cancellationToken);
             var code = string.Join(", ", draft.RequirementIds.Select(id => requirements.GetValueOrDefault(id)?.Code ?? "?")); // US-108 R4
             await _log.LogAsync(draft.FromGaps ? ActivityAction.GapDraftAccepted : ActivityAction.StoryDraftAccepted, project.Id,
                 $"{code}: {draft.Title}{(draft.EditedByPerson ? " (edited)" : "")}", cancellationToken);
@@ -302,7 +300,7 @@ namespace ComplianceTracker.Application.Ai
         // R6
         public async Task DiscardDraftAsync(Guid projectId, Guid draftId, string? reason, CancellationToken cancellationToken = default)
         {
-            var (_, user, project) = await OpenAsync(projectId, Permission.LinkWork, cancellationToken);
+            var (_, user, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
             var draft = await DraftOfAsync(project, draftId, cancellationToken);
             draft.Discard(reason, user.Id, Now, user.Role);
             await _log.LogAsync(draft.FromGaps ? ActivityAction.GapDraftDiscarded : ActivityAction.StoryDraftDiscarded, project.Id,
@@ -318,10 +316,10 @@ namespace ComplianceTracker.Application.Ai
 
         public async Task<int> SuggestMeasuresAsync(Guid projectId, Guid riskId, CancellationToken cancellationToken = default)
         {
-            var (organizationId, _, project) = await OpenAsync(projectId, Permission.ManageRisks, cancellationToken);
+            var (organization, _, project) = await _access.RequireOpenAsync(projectId, Permission.ManageRisks, cancellationToken);
             var risk = await _risks.GetAsync(project.Id, riskId, cancellationToken) ?? throw new DomainException("Risk not found");
             var notApplicable = (await _applicability.ListActiveAsync(project.Id, cancellationToken)).Select(a => a.RequirementId).ToHashSet();
-            var requirements = (await RequirementsAsync(organizationId, project, cancellationToken)).Values.Where(r => !notApplicable.Contains(r.Id)).ToList();
+            var requirements = (await RequirementsAsync(organization.Id, project, cancellationToken)).Values.Where(r => !notApplicable.Contains(r.Id)).ToList();
             var stories = (await _workItems.ListAsync(project.Id, cancellationToken)).Where(w => w.State != WorkItemState.Removed).ToList();
 
             var existing = (await _measures.ListAsync(project.Id, cancellationToken)).Where(s => s.RiskId == risk.Id).ToList();
@@ -375,7 +373,7 @@ namespace ComplianceTracker.Application.Ai
         public async Task ApproveMeasureAsync(Guid projectId, Guid suggestionId, bool argumentConfirmed, CancellationToken cancellationToken = default)
         {
             SuggestionArgument.RequireConfirmed(argumentConfirmed);
-            var (_, user, project) = await OpenAsync(projectId, Permission.ManageRisks, cancellationToken);
+            var (_, user, project) = await _access.RequireOpenAsync(projectId, Permission.ManageRisks, cancellationToken);
             var suggestion = await MeasureOfAsync(project, suggestionId, cancellationToken);
             var risk = await _risks.GetAsync(project.Id, suggestion.RiskId, cancellationToken) ?? throw new DomainException("Risk not found");
             suggestion.Approve(user.Id, Now, user.Role, Now);
@@ -391,7 +389,7 @@ namespace ComplianceTracker.Application.Ai
 
         public async Task RejectMeasureAsync(Guid projectId, Guid suggestionId, RejectionReason? reason, string? comment, CancellationToken cancellationToken = default)
         {
-            var (_, user, project) = await OpenAsync(projectId, Permission.ManageRisks, cancellationToken);
+            var (_, user, project) = await _access.RequireOpenAsync(projectId, Permission.ManageRisks, cancellationToken);
             var suggestion = await MeasureOfAsync(project, suggestionId, cancellationToken);
             suggestion.Reject(reason, comment, user.Id, Now, user.Role);
 
@@ -410,7 +408,7 @@ namespace ComplianceTracker.Application.Ai
         // US-158: a suggested measure that still waits for a decision, before evidence is added for it
         public async Task<RiskMeasureSuggestion> PendingMeasureAsync(Guid projectId, Guid suggestionId, CancellationToken cancellationToken = default)
         {
-            var (_, _, project) = await OpenAsync(projectId, Permission.ManageRisks, cancellationToken);
+            var (_, _, project) = await _access.RequireOpenAsync(projectId, Permission.ManageRisks, cancellationToken);
             var suggestion = await MeasureOfAsync(project, suggestionId, cancellationToken);
             return suggestion.IsPending ? suggestion : throw new DomainException("The suggestion has already been decided");
         }
@@ -425,18 +423,6 @@ namespace ComplianceTracker.Application.Ai
                 : (await _workItems.ListAsync(project.Id, cancellationToken)).FirstOrDefault(w => w.Id == suggestion.WorkItemId)?.Title ?? "?";
 
         // ---------------------------------------------------------- Shared
-
-        private async Task<(Guid OrganizationId, User User, Project Project)> OpenAsync(Guid projectId, Permission permission, CancellationToken cancellationToken)
-        {
-            var (organization, user) = await _member.RequireAsync(permission, cancellationToken); // R8
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken) ?? throw new DomainException("Project not found");
-            if (project.IsClosed)
-            {
-                throw new DomainException("A project at end of support cannot be changed");
-            }
-
-            return (organization.Id, user, project);
-        }
 
         private async Task<Dictionary<Guid, Requirement>> RequirementsAsync(Guid organizationId, Project project, CancellationToken cancellationToken)
         {

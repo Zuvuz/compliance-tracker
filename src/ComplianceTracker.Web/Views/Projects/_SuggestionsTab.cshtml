@@ -9,7 +9,7 @@
 @{
     var project = Model.Project;
     var gaps = Model.Gaps;
-    var canAct = !project.IsClosed && await Permissions.CanAsync(Permission.LinkWork); // R7
+    var canAct = await Permissions.CanChangeAsync(project, Permission.LinkWork); // R7
     // US-154: the first gaps of each category; /Projects/Details/{id}/suggestions/all shows every gap
 
 }

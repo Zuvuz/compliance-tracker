@@ -96,27 +96,25 @@ namespace ComplianceTracker.Application.Compliance
     // US-038: "Check with AI" on a piece of evidence of a requirement, and the person's decision
     public class EvidenceCheckService
     {
-        private readonly IProjectRepository _projects;
+        private readonly ProjectAccess _access;
         private readonly IEvidenceRepository _evidence;
         private readonly IEvidenceCheckRepository _checks;
         private readonly IFrameworkRepository _frameworks;
         private readonly IEvidenceTextReader _text;
         private readonly IAiModels _models;
-        private readonly CurrentMember _member;
         private readonly IActivityLogger _log;
         private readonly IUnitOfWork _unitOfWork;
         private readonly TimeProvider _clock;
 
-        public EvidenceCheckService(IProjectRepository projects, IEvidenceRepository evidence, IEvidenceCheckRepository checks, IFrameworkRepository frameworks,
-            IEvidenceTextReader text, IAiModels models, CurrentMember member, IActivityLogger log, IUnitOfWork unitOfWork, TimeProvider clock)
+        public EvidenceCheckService(ProjectAccess access, IEvidenceRepository evidence, IEvidenceCheckRepository checks, IFrameworkRepository frameworks,
+            IEvidenceTextReader text, IAiModels models, IActivityLogger log, IUnitOfWork unitOfWork, TimeProvider clock)
         {
-            _projects = projects;
+            _access = access;
             _evidence = evidence;
             _checks = checks;
             _frameworks = frameworks;
             _text = text;
             _models = models;
-            _member = member;
             _log = log;
             _unitOfWork = unitOfWork;
             _clock = clock;
@@ -125,8 +123,7 @@ namespace ComplianceTracker.Application.Compliance
         // R1, R4, R6–R9: the AI reads only the evidence and the requirement; nothing is saved when it cannot be reached
         public async Task<EvidenceCheck> CheckAsync(Guid projectId, Guid evidenceId, Guid requirementId, CancellationToken cancellationToken = default)
         {
-            var (organization, user) = await _member.RequireAsync(Permission.LinkWork, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken) ?? throw new DomainException("Project not found");
+            var (organization, user, project) = await _access.RequireAsync(projectId, Permission.LinkWork, cancellationToken);
             var evidence = await _evidence.GetAsync(project.Id, evidenceId, cancellationToken) ?? throw new DomainException("Evidence not found");
             var today = DateOnly.FromDateTime(Now);
             if (!evidence.IsActive || evidence.IsExpiredOn(today))
@@ -189,8 +186,7 @@ namespace ComplianceTracker.Application.Compliance
 
         private async Task<(User User, EvidenceCheck Check)> DecideAsync(Guid projectId, Guid checkId, CancellationToken cancellationToken)
         {
-            var (organization, user) = await _member.RequireAsync(Permission.DecideCompliance, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken) ?? throw new DomainException("Project not found");
+            var (_, user, project) = await _access.RequireAsync(projectId, Permission.DecideCompliance, cancellationToken);
             var check = (await _checks.ListAsync(project.Id, cancellationToken)).FirstOrDefault(c => c.Id == checkId)
                 ?? throw new DomainException("Check not found");
             return (user, check);
