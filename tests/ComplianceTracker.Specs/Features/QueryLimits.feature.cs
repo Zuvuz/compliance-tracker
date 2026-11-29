@@ -201,74 +201,74 @@ namespace ComplianceTracker.Specs.Features
 #line 20
     await testRunner.AndAsync("the organisation gets 15 more projects that use the same framework", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
-                global::Reqnroll.Table table20 = new global::Reqnroll.Table(new string[] {
+                global::Reqnroll.Table table1 = new global::Reqnroll.Table(new string[] {
                             "Page",
                             "Limit"});
-                table20.AddRow(new string[] {
+                table1.AddRow(new string[] {
                             "Home",
                             "35"});
-                table20.AddRow(new string[] {
+                table1.AddRow(new string[] {
                             "Projects",
                             "12"});
-                table20.AddRow(new string[] {
+                table1.AddRow(new string[] {
                             "Overview",
                             "58"});
-                table20.AddRow(new string[] {
+                table1.AddRow(new string[] {
                             "Compliance",
                             "30"});
-                table20.AddRow(new string[] {
+                table1.AddRow(new string[] {
                             "Requirement page",
                             "37"});
-                table20.AddRow(new string[] {
+                table1.AddRow(new string[] {
                             "Evidence",
                             "36"});
-                table20.AddRow(new string[] {
+                table1.AddRow(new string[] {
                             "Evidence piece",
                             "38"});
-                table20.AddRow(new string[] {
+                table1.AddRow(new string[] {
                             "Link",
                             "35"});
-                table20.AddRow(new string[] {
+                table1.AddRow(new string[] {
                             "Risks",
                             "18"});
-                table20.AddRow(new string[] {
+                table1.AddRow(new string[] {
                             "Work items",
                             "31"});
-                table20.AddRow(new string[] {
+                table1.AddRow(new string[] {
                             "Scans",
                             "34"});
-                table20.AddRow(new string[] {
+                table1.AddRow(new string[] {
                             "Reports",
                             "31"});
-                table20.AddRow(new string[] {
+                table1.AddRow(new string[] {
                             "Reports check",
-                            "68"});
-                table20.AddRow(new string[] {
+                            "48"});
+                table1.AddRow(new string[] {
                             "Project activity",
                             "11"});
-                table20.AddRow(new string[] {
+                table1.AddRow(new string[] {
                             "Frameworks tab",
                             "11"});
-                table20.AddRow(new string[] {
+                table1.AddRow(new string[] {
                             "Suggestions",
                             "34"});
-                table20.AddRow(new string[] {
+                table1.AddRow(new string[] {
                             "Security events",
                             "13"});
-                table20.AddRow(new string[] {
+                table1.AddRow(new string[] {
                             "Frameworks",
                             "5"});
-                table20.AddRow(new string[] {
+                table1.AddRow(new string[] {
                             "Organisation activity",
                             "8"});
-                table20.AddRow(new string[] {
+                table1.AddRow(new string[] {
                             "Traceability download",
                             "65"});
-                table20.AddRow(new string[] {
+                table1.AddRow(new string[] {
                             "ISMS",
                             "17"});
-#line 48
-    await testRunner.ThenAsync("each page stays within its limit and does not grow with the data:", ((string)(null)), table20, "Then ");
+#line 50
+    await testRunner.ThenAsync("each page stays within its limit and does not grow with the data:", ((string)(null)), table1, "Then ");
 #line hidden
             }
             await this.ScenarioCleanupAsync();

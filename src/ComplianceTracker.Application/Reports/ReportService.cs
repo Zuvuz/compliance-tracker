@@ -139,7 +139,7 @@ namespace ComplianceTracker.Application.Reports
                 facts = facts with { Texts = shown };
             }
 
-            var lifecycle = await _gates.LifecycleAsync(projectId, compliance.Frameworks, cancellationToken); // US-194
+            var lifecycle = await _gates.LifecycleAsync(projectId, cancellationToken); // US-194
             var document = TraceabilityReport.Build(audience, project, frameworks, NameOf, _currentUser.Identity.Name, now, facts, lifecycle);
             return (document, project, organization, frameworks, now);
         }
