@@ -264,7 +264,7 @@ namespace ComplianceTracker.Application.Organizations
                     {
                         if (!links.Any(l => l.EvidenceId == copy.Id && l.RequirementId == requirementId && l.IsActive))
                         {
-                            var added = EvidenceLink.Create(project.Id, copy.Id, requirementId, document.AddedById, null, now);
+                            var added = Compliance.ProjectEvidenceLinks.OrganisationLink(project.Id, copy.Id, requirementId, document.AddedById, now); // US-240
                             await _evidence.AddLinkAsync(added, cancellationToken);
                             links = [.. links, added];
                         }

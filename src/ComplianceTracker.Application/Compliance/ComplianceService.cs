@@ -89,6 +89,7 @@ namespace ComplianceTracker.Application.Compliance
 
         private readonly Risks.IRiskRepository _risks; // US-144 R14
         private readonly IDocumentationDecisionRepository _documentation; // US-204
+        private readonly ProjectEvidenceLinks _evidenceLinks; // US-240
 
         public ComplianceService(
             ProjectAccess access,
@@ -102,9 +103,11 @@ namespace ComplianceTracker.Application.Compliance
             IActivityLogger log,
             IUnitOfWork unitOfWork,
             TimeProvider clock,
-            IDocumentationDecisionRepository documentation)
+            IDocumentationDecisionRepository documentation,
+            ProjectEvidenceLinks evidenceLinks)
         {
             _documentation = documentation;
+            _evidenceLinks = evidenceLinks;
             _access = access;
             _frameworks = frameworks;
             _workItems = workItems;
@@ -306,82 +309,25 @@ namespace ComplianceTracker.Application.Compliance
                 },
                 cancellationToken);
 
-        // US-059: the cross on a Compliance tab row takes the evidence off that requirement (history kept). When it proved
-        // nothing else, the evidence itself is removed too, as in US-057 R5; otherwise it stays on the Evidence tab.
-        public async Task RemoveEvidenceAsync(Guid projectId, Guid evidenceId, Guid requirementId, CancellationToken cancellationToken = default)
-        {
-            var (organization, user, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
-            var evidence = await _evidence.GetAsync(project.Id, evidenceId, cancellationToken)
-                ?? throw new DomainException("Evidence not found");
-            if (evidence.IsFromOrganisation)
-            {
-                throw new DomainException("This evidence comes from the organisation's documents; change it on the Documents page");
-            }
+        // US-059: the cross on a Compliance tab row takes the evidence off that requirement (US-240: ProjectEvidenceLinks)
+        public Task RemoveEvidenceAsync(Guid projectId, Guid evidenceId, Guid requirementId, CancellationToken cancellationToken = default)
+            => _evidenceLinks.UnlinkRequirementAsync(projectId, evidenceId, requirementId, cancellationToken);
 
-            var links = (await _evidence.ListActiveLinksAsync(project.Id, cancellationToken)).Where(l => l.EvidenceId == evidence.Id).ToList();
-            var link = links.FirstOrDefault(l => l.RequirementId == requirementId)
-                ?? throw new DomainException("The evidence is not linked to the requirement");
-
-            link.Remove(user.Id, Now);
-            var requirement = await RequirementOfProjectAsync(organization.Id, project, requirementId, cancellationToken);
-            if (links.Count == 1)
-            {
-                evidence.Remove(user.Id, Now);
-                await _log.LogAsync(ActivityAction.EvidenceRemoved, project.Id, $"{requirement?.Code ?? "?"}: {evidence.Title}", cancellationToken);
-            }
-            else
-            {
-                await _log.LogAsync(ActivityAction.EvidenceUnlinked, project.Id, $"{requirement?.Code ?? "?"}: {evidence.Title}", cancellationToken);
-            }
-
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
-        }
-
-        // US-059: "Pick existing evidence" on a Compliance tab row
-        public async Task LinkExistingEvidenceAsync(Guid projectId, Guid requirementId, Guid evidenceId, CancellationToken cancellationToken = default)
-        {
-            var (organization, user, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
-            var requirement = await ApplicableRequirementAsync(organization.Id, project, requirementId, cancellationToken);
-            var evidence = await _evidence.GetAsync(project.Id, evidenceId, cancellationToken)
-                ?? throw new DomainException("Evidence not found");
-            if ((await _evidence.ListActiveLinksAsync(project.Id, cancellationToken)).Any(l => l.EvidenceId == evidence.Id && l.RequirementId == requirement.Id))
-            {
-                throw new DomainException($"{evidence.Title} is already linked to {requirement.Code}");
-            }
-
-            var role = (await _member.RequireAsync(cancellationToken)).User.Role;
-            await _evidence.AddLinkAsync(EvidenceLink.Create(project.Id, evidence.Id, requirement.Id, user.Id, role, Now), cancellationToken);
-            await _log.LogAsync(ActivityAction.EvidenceLinked, project.Id, $"{requirement.Code}: {evidence.Title}", cancellationToken);
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
-        }
+        // US-059: "Pick existing evidence" on a Compliance tab row (US-240: ProjectEvidenceLinks)
+        public Task LinkExistingEvidenceAsync(Guid projectId, Guid requirementId, Guid evidenceId, CancellationToken cancellationToken = default)
+            => _evidenceLinks.LinkAsync(projectId, evidenceId, requirementId, cancellationToken);
 
         private async Task AddEvidenceAsync(
             Guid projectId, Guid requirementId, Func<Guid, UserRole?, DateTime, (Evidence Evidence, byte[]? Content)> create,
             CancellationToken cancellationToken)
         {
             var (organization, user, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
-            var requirement = await ApplicableRequirementAsync(organization.Id, project, requirementId, cancellationToken);
+            var requirement = await _evidenceLinks.ApplicableRequirementAsync(organization.Id, project, requirementId, cancellationToken);
 
-            var role = (await _member.RequireAsync(cancellationToken)).User.Role;
-            var (evidence, content) = create(user.Id, role, Now);
+            var (evidence, content) = create(user.Id, user.Role, Now);
             await _evidence.AddAsync(evidence, content, cancellationToken);
-            await _evidence.AddLinkAsync(EvidenceLink.Create(project.Id, evidence.Id, requirement.Id, user.Id, role, Now), cancellationToken);
-            await _log.LogAsync(ActivityAction.EvidenceAdded, project.Id, $"{requirement.Code}: {evidence.Title}", cancellationToken);
+            await _evidenceLinks.LinkNewAsync(project, user, evidence, requirement, ActivityAction.EvidenceAdded, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
-        }
-
-        // A requirement of a version the project follows, which applies to it (US-043, US-059 R5)
-        private async Task<Requirement> ApplicableRequirementAsync(Guid organizationId, Project project, Guid requirementId, CancellationToken cancellationToken)
-        {
-            var requirement = await RequirementOfProjectAsync(organizationId, project, requirementId, cancellationToken)
-                ?? throw new DomainException("The requirement is not in a framework version the project follows");
-
-            if ((await _applicability.ListActiveAsync(project.Id, cancellationToken)).Any(a => a.RequirementId == requirementId))
-            {
-                throw new DomainException($"{requirement.Code} does not apply to the project");
-            }
-
-            return requirement;
         }
 
         // The requirement if it belongs to one of the framework versions the project follows now

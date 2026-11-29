@@ -1,0 +1,598 @@
+using System.Text;
+using ComplianceTracker.Application.ActivityLog;
+using ComplianceTracker.Application.Common;
+using ComplianceTracker.Application.Compliance;
+using ComplianceTracker.Application.Frameworks;
+using ComplianceTracker.Application.Organizations;
+using ComplianceTracker.Application.Projects;
+using ComplianceTracker.Domain.ActivityLog;
+using ComplianceTracker.Domain.Common;
+using ComplianceTracker.Domain.Frameworks;
+using ComplianceTracker.Domain.Mappings;
+using ComplianceTracker.Domain.Organizations;
+using ComplianceTracker.Domain.Projects;
+using ComplianceTracker.Domain.Users;
+
+namespace ComplianceTracker.UnitTests.Compliance;
+
+// Edge-case unit tests of US-240: the one home of a project's evidence links (ProjectEvidenceLinks). Arrange / Act / Assert.
+public class ProjectEvidenceLinksTests
+{
+    private static readonly UserIdentity Anna = new("anna-sub", "Anna", "anna@acme.test");
+    private static readonly DateTime Monday = new(2026, 11, 30, 9, 0, 0, DateTimeKind.Utc);
+
+    // ---------------------------------------------------------- In-memory fakes (only what the module calls)
+
+    private sealed class SignedIn(UserIdentity identity) : ICurrentUser
+    {
+        public UserIdentity Identity => identity;
+        public bool IsSystemAdmin => false;
+    }
+
+    private sealed class Organizations(Organization organization) : IOrganizationRepository
+    {
+        public Task<bool> CvrExistsAsync(string cvr, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task AddAsync(Organization organization, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<Organization?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
+            => Task.FromResult<Organization?>(id == organization.Id ? organization : null);
+        public Task<IReadOnlyList<Organization>> ListAllAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<Organization>>([organization]);
+        public Task<IReadOnlyList<Membership>> ListMembershipsAsync(string externalId, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<Membership>>(organization.Members.FirstOrDefault(u => u.ExternalId == externalId) is { } user
+                ? [new Membership(organization.Id, organization.Name, user.Role)]
+                : []);
+        public Task<string?> FormerOrganizationNameAsync(string externalId, CancellationToken cancellationToken = default) => Task.FromResult<string?>(null);
+    }
+
+    private sealed class Projects(Project project) : IProjectRepository
+    {
+        public Task<Project?> GetAsync(Guid organizationId, Guid projectId, CancellationToken cancellationToken = default)
+            => Task.FromResult(project.OrganizationId == organizationId && project.Id == projectId ? project : null);
+
+        public Task<bool> NameExistsAsync(Guid organizationId, string name, Guid? exceptProjectId = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task AddAsync(Project project, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Project>> ListAsync(Guid organizationId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<Project?> GetOrganisationAreaAsync(Guid organizationId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Project>> ListUsingFrameworkAsync(Guid organizationId, Guid frameworkId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Guid>> ListIdsLinkedToGitHubAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Guid>> ListIdsLinkedToAzureDevOpsAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<Project?> GetForSyncAsync(Guid projectId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    }
+
+    private sealed class Frameworks(params Framework[] frameworks) : IFrameworkRepository
+    {
+        public Task<IReadOnlyList<Framework>> ListAvailableWithRequirementsAsync(Guid organizationId, IReadOnlyCollection<Guid> frameworkIds, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<Framework>>(frameworks.Where(f => frameworkIds.Contains(f.Id)).ToList());
+
+        public Task<bool> NameExistsAsync(Guid organizationId, string name, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task AddAsync(Framework framework, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task AddDocumentAsync(Guid frameworkVersionId, byte[] content, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<Framework?> GetAsync(Guid organizationId, Guid frameworkId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<Framework?> GetByVersionWithRequirementsAsync(Guid organizationId, Guid frameworkVersionId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<Framework?> GetAvailableByVersionWithRequirementsAsync(Guid organizationId, Guid frameworkVersionId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<Requirement?> GetRequirementAsync(Guid requirementId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Framework>> ListAsync(Guid organizationId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<Framework?> GetAvailableAsync(Guid organizationId, Guid frameworkId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Framework>> ListBuiltInAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<Framework?> GetBuiltInAsync(Guid frameworkId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<OrganizationFramework?> GetActiveSelectionAsync(Guid organizationId, Guid frameworkVersionId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task AddSelectionAsync(OrganizationFramework selection, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<(FrameworkVersion Version, byte[] Content)?> GetDocumentAsync(Guid organizationId, Guid frameworkVersionId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    }
+
+    private sealed class Applicability : IRequirementApplicabilityRepository
+    {
+        public List<RequirementApplicability> Decisions { get; } = [];
+
+        public Task<IReadOnlyList<RequirementApplicability>> ListActiveAsync(Guid projectId, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<RequirementApplicability>>(Decisions.Where(d => d.ProjectId == projectId).ToList());
+
+        public Task<IReadOnlyList<RequirementApplicability>> ListActiveForProjectsAsync(IReadOnlyCollection<Guid> projectIds, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task AddAsync(RequirementApplicability applicability, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    }
+
+    private sealed class EvidenceStore : IEvidenceRepository
+    {
+        public List<Evidence> Evidence { get; } = [];
+        public List<EvidenceLink> Links { get; } = [];
+
+        public Task<Evidence?> GetAsync(Guid projectId, Guid evidenceId, CancellationToken cancellationToken = default)
+            => Task.FromResult(Evidence.FirstOrDefault(e => e.ProjectId == projectId && e.Id == evidenceId));
+
+        public Task<IReadOnlyList<EvidenceLink>> ListActiveLinksAsync(Guid projectId, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<EvidenceLink>>(Links.Where(l => l.ProjectId == projectId && l.IsActive).ToList());
+
+        public Task AddLinkAsync(EvidenceLink link, CancellationToken cancellationToken = default)
+        {
+            Links.Add(link);
+            return Task.CompletedTask;
+        }
+
+        public Task<IReadOnlyList<Evidence>> ListActiveAsync(Guid projectId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Evidence>> ListActiveForProjectsAsync(IReadOnlyCollection<Guid> projectIds, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task AddAsync(Evidence evidence, byte[]? content, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<byte[]?> GetContentAsync(Guid evidenceId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<(EvidenceLink Link, Evidence Evidence)>> ListLinksToAsync(
+            IReadOnlyCollection<Guid> projectIds, IReadOnlyCollection<Guid> requirementIds, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    }
+
+    private sealed class Suggestions : IEvidenceLinkSuggestionRepository
+    {
+        public List<EvidenceLinkSuggestion> All { get; } = [];
+
+        public Task<IReadOnlyList<EvidenceLinkSuggestion>> ListAsync(Guid projectId, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<EvidenceLinkSuggestion>>(All.Where(s => s.ProjectId == projectId).ToList());
+
+        public Task<IReadOnlyList<EvidenceLinkSuggestion>> ListForProjectsAsync(IReadOnlyCollection<Guid> projectIds, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task AddRangeAsync(IEnumerable<EvidenceLinkSuggestion> suggestions, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<EvidenceLinkSuggestion>> ListWithoutRationaleAsync(int take, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    }
+
+    private sealed class Log : IActivityLogger
+    {
+        public List<(ActivityAction Action, string? Details)> Entries { get; } = [];
+
+        public Task LogAsync(ActivityAction action, Guid? subjectId, string? details, CancellationToken cancellationToken = default)
+        {
+            Entries.Add((action, details));
+            return Task.CompletedTask;
+        }
+
+        public Task LogAsync(ActivityAction action, Guid? subjectId = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task LogAsync(Guid organizationId, Guid userId, ActivityAction action, Guid? subjectId = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task LogAsync(Guid organizationId, Guid userId, ActivityAction action, string details, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task LogSystemAsync(Guid organizationId, ActivityAction action, Guid? subjectId, string? details, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task LogAsAsync(Guid organizationId, User user, ActivityAction action, Guid? subjectId, string? details, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    }
+
+    private sealed class UnitOfWork : IUnitOfWork
+    {
+        public int Saves { get; private set; }
+
+        public Task SaveChangesAsync(CancellationToken cancellationToken = default)
+        {
+            Saves++;
+            return Task.CompletedTask;
+        }
+    }
+
+    // ---------------------------------------------------------- A project following one framework with three requirements
+
+    private sealed class World
+    {
+        public Organization Acme { get; }
+        public Project Portal { get; }
+        public Framework Cra { get; }
+        public Framework Other { get; }
+        public Applicability Applicability { get; } = new();
+        public EvidenceStore Evidence { get; } = new();
+        public Suggestions Suggestions { get; } = new();
+        public Log Log { get; } = new();
+        public UnitOfWork UnitOfWork { get; } = new();
+        public ProjectEvidenceLinks Links { get; }
+
+        public World()
+        {
+            Acme = Organization.Create("Acme ApS", "12345678", Sector.DigitalInfrastructure, OrganizationSize.Small, Anna);
+            Cra = Catalogue(Acme.Id, "CRA", "I.2(a)", "I.2(b)", "I.2(d)");
+            Other = Catalogue(Acme.Id, "Other", "O-1");
+            Portal = Project.Create(Acme.Id, "Acme Portal", null, "A customer portal", null, LifecyclePhase.Development);
+            Portal.UseFramework(Cra, Cra.LatestVersion, AnnaId, Monday);
+
+            var access = new ProjectAccess(new CurrentMember(new SignedIn(Anna), new Organizations(Acme), TimeProvider.System), new Projects(Portal));
+            Links = new ProjectEvidenceLinks(access, new Frameworks(Cra, Other), Applicability, Evidence, Suggestions, Log, UnitOfWork, TimeProvider.System);
+        }
+
+        public Guid AnnaId => Acme.Members.First().Id;
+
+        public Requirement Requirement(string code)
+            => Cra.LatestVersion.Requirements.Concat(Other.LatestVersion.Requirements).First(r => r.Code == code);
+
+        public Evidence AddEvidence(string title)
+        {
+            var evidence = Domain.Mappings.Evidence.ForLink(Portal.Id, title, "https://acme.test/" + Guid.NewGuid(), null, AnnaId, UserRole.Admin, Monday);
+            Evidence.Evidence.Add(evidence);
+            return evidence;
+        }
+
+        public EvidenceLink Linked(Evidence evidence, string code)
+        {
+            var link = EvidenceLink.Create(Portal.Id, evidence.Id, Requirement(code).Id, AnnaId, UserRole.Admin, Monday);
+            Evidence.Links.Add(link);
+            return link;
+        }
+
+        public EvidenceLinkSuggestion Suggested(Evidence evidence, string code)
+        {
+            var suggestion = EvidenceLinkSuggestion.Create(Portal.Id, evidence.Id, Requirement(code).Id, 0.8, 1, "embed", "evidence-v1", Monday);
+            Suggestions.All.Add(suggestion);
+            return suggestion;
+        }
+
+        public void NotApplicable(string code)
+            => Applicability.Decisions.Add(RequirementApplicability.NotApplicable(Portal.Id, Requirement(code).Id, "Not in scope", AnnaId, Monday));
+
+        public string CodeOf(Guid requirementId) => Cra.LatestVersion.Requirements.First(r => r.Id == requirementId).Code;
+
+        public IEnumerable<EvidenceLink> ActiveLinks(Evidence evidence) => Evidence.Links.Where(l => l.EvidenceId == evidence.Id && l.IsActive);
+    }
+
+    private static Framework Catalogue(Guid organizationId, string name, params string[] codes)
+    {
+        var bytes = new byte[100];
+        Encoding.ASCII.GetBytes("%PDF-").CopyTo(bytes, 0);
+        var framework = Framework.Create(organizationId, name, CatalogFile.Create("f.pdf", bytes), Guid.NewGuid(), Monday);
+        foreach (var code in codes)
+        {
+            framework.LatestVersion.AddRequirement(code, $"Title {code}", null);
+        }
+
+        framework.LatestVersion.Activate(Guid.NewGuid(), Monday);
+        return framework;
+    }
+
+    // ---------------------------------------------------------- Link one requirement (R1, R3, R4)
+
+    [Fact]
+    public async Task Linking_one_requirement_makes_a_manual_link_logs_it_and_saves_once()
+    {
+        var world = new World();
+        var policy = world.AddEvidence("Access policy");
+
+        await world.Links.LinkAsync(world.Portal.Id, policy.Id, world.Requirement("I.2(d)").Id);
+
+        var link = Assert.Single(world.ActiveLinks(policy));
+        Assert.Equal(world.Requirement("I.2(d)").Id, link.RequirementId);
+        Assert.Equal(LinkSource.Manual, link.Source);
+        Assert.Equal((ActivityAction.EvidenceLinked, "I.2(d): Access policy"), Assert.Single(world.Log.Entries));
+        Assert.Equal(1, world.UnitOfWork.Saves);
+    }
+
+    [Fact]
+    public async Task Linking_one_requirement_twice_says_it_is_already_linked()
+    {
+        var world = new World();
+        var policy = world.AddEvidence("Access policy");
+        world.Linked(policy, "I.2(d)");
+
+        var error = await Assert.ThrowsAsync<DomainException>(() => world.Links.LinkAsync(world.Portal.Id, policy.Id, world.Requirement("I.2(d)").Id));
+
+        Assert.Equal("Access policy is already linked to I.2(d)", error.Message);
+        Assert.Single(world.ActiveLinks(policy));
+        Assert.Empty(world.Log.Entries);
+        Assert.Equal(0, world.UnitOfWork.Saves);
+    }
+
+    [Fact]
+    public async Task A_link_that_was_removed_can_be_made_again()
+    {
+        var world = new World();
+        var policy = world.AddEvidence("Access policy");
+        world.Linked(policy, "I.2(d)").Remove(world.AnnaId, Monday);
+
+        await world.Links.LinkAsync(world.Portal.Id, policy.Id, world.Requirement("I.2(d)").Id);
+
+        Assert.Single(world.ActiveLinks(policy));
+        Assert.Equal(2, world.Evidence.Links.Count); // the old one is kept as history
+    }
+
+    [Fact]
+    public async Task A_requirement_that_does_not_apply_cannot_get_evidence()
+    {
+        var world = new World();
+        var policy = world.AddEvidence("Access policy");
+        world.NotApplicable("I.2(d)");
+
+        var error = await Assert.ThrowsAsync<DomainException>(() => world.Links.LinkAsync(world.Portal.Id, policy.Id, world.Requirement("I.2(d)").Id));
+
+        Assert.Equal("I.2(d) does not apply to the project", error.Message);
+        Assert.Empty(world.Evidence.Links);
+    }
+
+    [Fact]
+    public async Task A_requirement_outside_the_projects_frameworks_cannot_get_evidence()
+    {
+        var world = new World();
+        var policy = world.AddEvidence("Access policy");
+
+        var error = await Assert.ThrowsAsync<DomainException>(() => world.Links.LinkAsync(world.Portal.Id, policy.Id, world.Requirement("O-1").Id));
+
+        Assert.Equal("The requirement is not in a framework version the project follows", error.Message);
+        Assert.Empty(world.Evidence.Links);
+    }
+
+    [Fact]
+    public async Task The_requirement_is_checked_before_the_evidence()
+    {
+        var world = new World();
+
+        var error = await Assert.ThrowsAsync<DomainException>(() => world.Links.LinkAsync(world.Portal.Id, Guid.NewGuid(), world.Requirement("O-1").Id));
+
+        Assert.Equal("The requirement is not in a framework version the project follows", error.Message);
+    }
+
+    [Fact]
+    public async Task Unknown_evidence_is_not_found()
+    {
+        var world = new World();
+
+        var error = await Assert.ThrowsAsync<DomainException>(() => world.Links.LinkAsync(world.Portal.Id, Guid.NewGuid(), world.Requirement("I.2(d)").Id));
+
+        Assert.Equal("Evidence not found", error.Message);
+    }
+
+    [Fact]
+    public async Task Another_projects_id_is_not_found()
+    {
+        var world = new World();
+        var policy = world.AddEvidence("Access policy");
+
+        var error = await Assert.ThrowsAsync<DomainException>(() => world.Links.LinkAsync(Guid.NewGuid(), policy.Id, world.Requirement("I.2(d)").Id));
+
+        Assert.Equal(ProjectAccess.NotFound, error.Message);
+    }
+
+    // ---------------------------------------------------------- Link several requirements (R1)
+
+    [Fact]
+    public async Task Linking_several_skips_the_ones_already_linked_and_links_the_rest()
+    {
+        var world = new World();
+        var policy = world.AddEvidence("Access policy");
+        world.Linked(policy, "I.2(a)");
+
+        await world.Links.LinkManyAsync(world.Portal.Id, policy.Id, [world.Requirement("I.2(a)").Id, world.Requirement("I.2(b)").Id, world.Requirement("I.2(b)").Id]);
+
+        Assert.Equal(["I.2(a)", "I.2(b)"], world.ActiveLinks(policy).Select(l => world.CodeOf(l.RequirementId)).OrderBy(c => c));
+        Assert.Equal((ActivityAction.EvidenceLinked, "I.2(b): Access policy"), Assert.Single(world.Log.Entries));
+        Assert.Equal(1, world.UnitOfWork.Saves);
+    }
+
+    [Fact]
+    public async Task Linking_several_that_are_all_linked_already_changes_nothing()
+    {
+        var world = new World();
+        var policy = world.AddEvidence("Access policy");
+        world.Linked(policy, "I.2(a)");
+
+        await world.Links.LinkManyAsync(world.Portal.Id, policy.Id, [world.Requirement("I.2(a)").Id]);
+
+        Assert.Single(world.ActiveLinks(policy));
+        Assert.Empty(world.Log.Entries);
+    }
+
+    [Fact]
+    public async Task Linking_several_needs_at_least_one_requirement()
+    {
+        var world = new World();
+        var policy = world.AddEvidence("Access policy");
+
+        var error = await Assert.ThrowsAsync<DomainException>(() => world.Links.LinkManyAsync(world.Portal.Id, policy.Id, []));
+
+        Assert.Equal("Choose at least one requirement", error.Message);
+    }
+
+    [Fact]
+    public async Task Linking_several_stops_at_a_requirement_that_does_not_apply()
+    {
+        var world = new World();
+        var policy = world.AddEvidence("Access policy");
+        world.NotApplicable("I.2(b)");
+
+        var error = await Assert.ThrowsAsync<DomainException>(
+            () => world.Links.LinkManyAsync(world.Portal.Id, policy.Id, [world.Requirement("I.2(a)").Id, world.Requirement("I.2(b)").Id]));
+
+        Assert.Equal("I.2(b) does not apply to the project", error.Message);
+        Assert.Equal(0, world.UnitOfWork.Saves);
+    }
+
+    [Fact]
+    public async Task Linking_several_refuses_a_requirement_outside_the_projects_frameworks()
+    {
+        var world = new World();
+        var policy = world.AddEvidence("Access policy");
+
+        var error = await Assert.ThrowsAsync<DomainException>(() => world.Links.LinkManyAsync(world.Portal.Id, policy.Id, [world.Requirement("O-1").Id]));
+
+        Assert.Equal("The requirement is not in a framework version the project follows", error.Message);
+    }
+
+    // ---------------------------------------------------------- R2: a link by hand replaces the AI's pending suggestion
+
+    [Fact]
+    public async Task Linking_one_by_hand_replaces_the_pending_suggestion_for_that_pair_only()
+    {
+        var world = new World();
+        var policy = world.AddEvidence("Access policy");
+        var other = world.AddEvidence("Backup plan");
+        var same = world.Suggested(policy, "I.2(d)");
+        var otherRequirement = world.Suggested(policy, "I.2(a)");
+        var otherEvidence = world.Suggested(other, "I.2(d)");
+
+        await world.Links.LinkAsync(world.Portal.Id, policy.Id, world.Requirement("I.2(d)").Id);
+
+        Assert.Equal(SuggestionStatus.Replaced, same.Status);
+        Assert.True(otherRequirement.IsPending);
+        Assert.True(otherEvidence.IsPending);
+    }
+
+    [Fact]
+    public async Task Linking_several_by_hand_replaces_the_pending_suggestions_of_the_linked_pairs()
+    {
+        var world = new World();
+        var policy = world.AddEvidence("Access policy");
+        var linked = world.Suggested(policy, "I.2(b)");
+        var notChosen = world.Suggested(policy, "I.2(a)");
+
+        await world.Links.LinkManyAsync(world.Portal.Id, policy.Id, [world.Requirement("I.2(b)").Id]);
+
+        Assert.Equal(SuggestionStatus.Replaced, linked.Status);
+        Assert.True(notChosen.IsPending);
+    }
+
+    [Fact]
+    public async Task A_suggestion_that_was_decided_stays_decided_when_linked_by_hand()
+    {
+        var world = new World();
+        var policy = world.AddEvidence("Access policy");
+        var rejected = world.Suggested(policy, "I.2(d)");
+        rejected.Reject(RejectionReason.NotRelevant, null, world.AnnaId, Monday, UserRole.Admin);
+
+        await world.Links.LinkAsync(world.Portal.Id, policy.Id, world.Requirement("I.2(d)").Id);
+
+        Assert.Equal(SuggestionStatus.Rejected, rejected.Status);
+    }
+
+    [Fact]
+    public async Task An_ai_approval_links_with_its_source_and_replaces_no_other_suggestion()
+    {
+        var world = new World();
+        var policy = world.AddEvidence("Access policy");
+        var pending = world.Suggested(policy, "I.2(d)");
+        var user = world.Acme.Members.First();
+
+        await world.Links.ApproveAsync(world.Portal, user, policy, world.Requirement("I.2(d)"), "high confidence");
+
+        Assert.Equal(LinkSource.AiApproved, Assert.Single(world.ActiveLinks(policy)).Source);
+        Assert.True(pending.IsPending); // the caller decides its own suggestion
+        Assert.Equal((ActivityAction.EvidenceLinkApproved, "I.2(d): Access policy (high confidence)"), Assert.Single(world.Log.Entries));
+        Assert.Equal(0, world.UnitOfWork.Saves); // the caller saves
+    }
+
+    [Fact]
+    public async Task An_ai_approval_of_a_pair_linked_already_adds_no_second_link_but_is_logged()
+    {
+        var world = new World();
+        var policy = world.AddEvidence("Access policy");
+        world.Linked(policy, "I.2(d)");
+
+        await world.Links.ApproveAsync(world.Portal, world.Acme.Members.First(), policy, world.Requirement("I.2(d)"), "high confidence");
+
+        Assert.Equal(LinkSource.Manual, Assert.Single(world.ActiveLinks(policy)).Source);
+        Assert.Equal(ActivityAction.EvidenceLinkApproved, Assert.Single(world.Log.Entries).Action);
+    }
+
+    // ---------------------------------------------------------- Unlink and remove (R4, history kept)
+
+    [Fact]
+    public async Task Unlinking_keeps_the_link_as_history_and_logs_it()
+    {
+        var world = new World();
+        var policy = world.AddEvidence("Access policy");
+        var link = world.Linked(policy, "I.2(d)");
+
+        await world.Links.UnlinkAsync(world.Portal.Id, link.Id);
+
+        Assert.False(link.IsActive);
+        Assert.Contains(link, world.Evidence.Links);
+        Assert.True(policy.IsActive); // the Evidence tab keeps the evidence
+        Assert.Equal((ActivityAction.EvidenceUnlinked, "I.2(d): Access policy"), Assert.Single(world.Log.Entries));
+    }
+
+    [Fact]
+    public async Task Unlinking_an_unknown_link_says_so()
+    {
+        var world = new World();
+
+        var error = await Assert.ThrowsAsync<DomainException>(() => world.Links.UnlinkAsync(world.Portal.Id, Guid.NewGuid()));
+
+        Assert.Equal("The link was not found", error.Message);
+    }
+
+    [Fact]
+    public async Task Taking_off_the_last_requirement_removes_the_evidence()
+    {
+        var world = new World();
+        var policy = world.AddEvidence("Access policy");
+        var link = world.Linked(policy, "I.2(d)");
+
+        await world.Links.UnlinkRequirementAsync(world.Portal.Id, policy.Id, world.Requirement("I.2(d)").Id);
+
+        Assert.False(link.IsActive);
+        Assert.False(policy.IsActive);
+        Assert.Equal((ActivityAction.EvidenceRemoved, "I.2(d): Access policy"), Assert.Single(world.Log.Entries));
+    }
+
+    [Fact]
+    public async Task Taking_off_one_of_several_requirements_keeps_the_evidence()
+    {
+        var world = new World();
+        var policy = world.AddEvidence("Access policy");
+        var link = world.Linked(policy, "I.2(d)");
+        world.Linked(policy, "I.2(a)");
+
+        await world.Links.UnlinkRequirementAsync(world.Portal.Id, policy.Id, world.Requirement("I.2(d)").Id);
+
+        Assert.False(link.IsActive);
+        Assert.True(policy.IsActive);
+        Assert.Equal((ActivityAction.EvidenceUnlinked, "I.2(d): Access policy"), Assert.Single(world.Log.Entries));
+    }
+
+    [Fact]
+    public async Task Taking_off_a_requirement_that_is_not_linked_says_so()
+    {
+        var world = new World();
+        var policy = world.AddEvidence("Access policy");
+        world.Linked(policy, "I.2(a)");
+
+        var error = await Assert.ThrowsAsync<DomainException>(
+            () => world.Links.UnlinkRequirementAsync(world.Portal.Id, policy.Id, world.Requirement("I.2(d)").Id));
+
+        Assert.Equal("The evidence is not linked to the requirement", error.Message);
+        Assert.True(policy.IsActive);
+    }
+
+    [Fact]
+    public async Task Removing_evidence_keeps_its_links_as_history_and_replaces_its_suggestions()
+    {
+        var world = new World();
+        var policy = world.AddEvidence("Access policy");
+        var link = world.Linked(policy, "I.2(d)");
+        var pending = world.Suggested(policy, "I.2(a)");
+
+        await world.Links.RemoveAsync(world.Portal.Id, policy.Id);
+
+        Assert.False(policy.IsActive);
+        Assert.True(link.IsActive); // as today: the links stay with the removed evidence
+        Assert.Equal(SuggestionStatus.Replaced, pending.Status);
+        Assert.Equal((ActivityAction.EvidenceRemoved, "Access policy"), Assert.Single(world.Log.Entries));
+    }
+
+    // ---------------------------------------------------------- Lower level: the caller saves
+
+    [Fact]
+    public async Task The_lower_level_link_does_not_save_and_logs_the_callers_text()
+    {
+        var world = new World();
+        var policy = world.AddEvidence("Access policy");
+
+        await world.Links.LinkAsync(world.Portal, world.Acme.Members.First(), policy, world.Requirement("I.2(d)"), logged: "I.2(d) (for the organisation): Access policy");
+
+        Assert.Single(world.ActiveLinks(policy));
+        Assert.Equal((ActivityAction.EvidenceLinked, "I.2(d) (for the organisation): Access policy"), Assert.Single(world.Log.Entries));
+        Assert.Equal(0, world.UnitOfWork.Saves);
+    }
+
+    [Fact]
+    public async Task The_applicable_requirement_check_names_the_requirement()
+    {
+        var world = new World();
+        world.NotApplicable("I.2(a)");
+
+        var error = await Assert.ThrowsAsync<DomainException>(
+            () => world.Links.ApplicableRequirementAsync(world.Acme.Id, world.Portal, world.Requirement("I.2(a)").Id));
+
+        Assert.Equal("I.2(a) does not apply to the project", error.Message);
+    }
+
+    [Fact]
+    public async Task A_requirement_that_does_not_apply_is_still_followed()
+    {
+        var world = new World();
+        world.NotApplicable("I.2(a)");
+
+        var requirement = await world.Links.FollowedRequirementAsync(world.Acme.Id, world.Portal, world.Requirement("I.2(a)").Id);
+
+        Assert.Equal("I.2(a)", requirement.Code);
+    }
+}

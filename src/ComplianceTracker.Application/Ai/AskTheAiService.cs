@@ -92,6 +92,7 @@ namespace ComplianceTracker.Application.Ai
         private readonly IWorkItemRepository _workItems;
         private readonly IRequirementLinkRepository _links;
         private readonly IRequirementApplicabilityRepository _applicability;
+        private readonly ProjectEvidenceLinks _evidenceLinks; // US-240 R3
         private readonly IMappingSuggestionRepository _storySuggestions;
         private readonly IEvidenceRepository _evidence;
         private readonly IEvidenceLinkSuggestionRepository _evidenceSuggestions;
@@ -112,8 +113,9 @@ namespace ComplianceTracker.Application.Ai
             IRequirementApplicabilityRepository applicability, IMappingSuggestionRepository storySuggestions, IEvidenceRepository evidence,
             IEvidenceLinkSuggestionRepository evidenceSuggestions, IEvidenceTextReader text, IStoryDraftRepository drafts,
             Risks.IRiskRepository risks, IRiskMeasureSuggestionRepository measures, IAiModels models, IRationaleQueue rationales,
-            IAiLimits limits, IActivityLogger log, IUnitOfWork unitOfWork, TimeProvider clock)
+            IAiLimits limits, IActivityLogger log, IUnitOfWork unitOfWork, TimeProvider clock, ProjectEvidenceLinks evidenceLinks)
         {
+            _evidenceLinks = evidenceLinks;
             _access = access;
             _frameworks = frameworks;
             _workItems = workItems;
@@ -142,12 +144,7 @@ namespace ComplianceTracker.Application.Ai
         public async Task<AskResult> AskAboutRequirementAsync(Guid projectId, Guid requirementId, CancellationToken cancellationToken = default)
         {
             var (organization, _, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
-            var requirement = (await RequirementsAsync(organization.Id, project, cancellationToken)).GetValueOrDefault(requirementId)
-                ?? throw new DomainException("The requirement is not in a framework version the project follows");
-            if ((await _applicability.ListActiveAsync(project.Id, cancellationToken)).Any(a => a.RequirementId == requirement.Id))
-            {
-                throw new DomainException($"{requirement.Code} does not apply to the project"); // R7
-            }
+            var requirement = await _evidenceLinks.ApplicableRequirementAsync(organization.Id, project, requirementId, cancellationToken); // R7, US-240
 
             try
             {
