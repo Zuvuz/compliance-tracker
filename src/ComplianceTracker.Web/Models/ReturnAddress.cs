@@ -62,7 +62,9 @@ namespace ComplianceTracker.Web.Models
         {
             ReturnPage.Requirement => new()
             {
-                ["id"] = projectId, ["tab"] = ProjectTabs.Compliance, ["sub"] = Sub ?? ComplianceFilters.AllSub, ["req"] = Req
+                // US-237: without a framework the code is looked up in all of them (US-232); "all" is a sub-tab only with
+                // more than one framework, so it is not used here
+                ["id"] = projectId, ["tab"] = ProjectTabs.Compliance, ["sub"] = Sub, ["req"] = Req
             },
             ReturnPage.Link => new()
             {

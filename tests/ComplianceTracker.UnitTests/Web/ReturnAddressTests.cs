@@ -35,11 +35,12 @@ public class ReturnAddressTests
             Route(ReturnAddress.From(Form(("back", "compliance"), ("sub", "cra"), ("show", "not-covered")))!));
 
     [Fact]
-    public void A_requirement_page_goes_back_to_the_requirement_and_without_a_framework_to_all()
+    public void A_requirement_page_goes_back_to_the_requirement_and_without_a_framework_finds_it_in_any()
     {
         Assert.Equal(new Dictionary<string, object?> { ["id"] = Project, ["tab"] = "compliance", ["sub"] = "cra", ["req"] = "I.2(d)" },
             Route(ReturnAddress.From(Form(("back", "requirement"), ("sub", "cra"), ("req", " I.2(d) "), ("show", "not-covered")))!));
-        Assert.Equal(ComplianceFilters.AllSub, ReturnAddress.ForRequirement(null, "A.5.1").RouteValues(Project)["sub"]);
+        // US-237: "all" exists only with more than one framework, so without one the page finds the code in any
+        Assert.Null(ReturnAddress.ForRequirement(null, "A.5.1").RouteValues(Project)["sub"]);
     }
 
     [Fact]
