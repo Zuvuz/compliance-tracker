@@ -6,6 +6,7 @@ using ComplianceTracker.Application.Risks;
 using ComplianceTracker.Domain.Common;
 using ComplianceTracker.Web.Filters;
 using ComplianceTracker.Web.Models;
+using static ComplianceTracker.Web.Filters.ProjectActionResults;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ComplianceTracker.Web.Controllers
@@ -69,20 +70,20 @@ namespace ComplianceTracker.Web.Controllers
         [AiRateLimit] // US-097 R1
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError("Details", Controller = "Projects", IdFrom = "projectId", Tab = ProjectTabs.Risks)]
+        [ProjectAction(ProjectTabs.Risks)]
         public async Task<IActionResult> Draft(Guid projectId, [FromServices] RiskDraftService drafts, CancellationToken cancellationToken)
         {
             var run = await drafts.DraftAsync(projectId, cancellationToken);
             TempData["RisksDrafted"] = $"The AI drafted {run.Made.Count} {(run.Made.Count == 1 ? "risk" : "risks")}"
                 + (run.LeftOut.Count > 0 ? ". Left out: " + string.Join("; ", run.LeftOut.Select(l => $"\"{l.Draft}\" ({l.CoveredBy} covers it)")) : "")
                 + (run.Silent.Count > 0 ? ". Nothing from " + string.Join("; ", run.Silent) : ""); // US-157 R4
-            return RedirectToAction("Details", "Projects", new { id = projectId, tab = ProjectTabs.Risks });
+            return Done();
         }
 
         // POST /Risks/AcceptDraft: R4, with the fields as the person left them
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError("Details", Controller = "Projects", IdFrom = "projectId", Tab = ProjectTabs.Risks)]
+        [ProjectAction(ProjectTabs.Risks)]
         public async Task<IActionResult> AcceptDraft(Guid projectId, Guid draftId, string? title, string? description, int likelihood, int impact,
             Guid ownerId, Domain.Risks.RiskTreatment treatment, [FromServices] RiskDraftService drafts, CancellationToken cancellationToken)
         {
@@ -93,11 +94,11 @@ namespace ComplianceTracker.Web.Controllers
         // POST /Risks/DiscardDraft: R5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError("Details", Controller = "Projects", IdFrom = "projectId", Tab = ProjectTabs.Risks)]
+        [ProjectAction(ProjectTabs.Risks)]
         public async Task<IActionResult> DiscardDraft(Guid projectId, Guid draftId, string? reason, [FromServices] RiskDraftService drafts, CancellationToken cancellationToken)
         {
             await drafts.DiscardAsync(projectId, draftId, reason, cancellationToken);
-            return RedirectToAction("Details", "Projects", new { id = projectId, tab = ProjectTabs.Risks });
+            return Done();
         }
 
         // ---------------------------------------------------------- Import (US-049)

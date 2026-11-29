@@ -38,6 +38,7 @@ builder.Services
     .AddControllersWithViews(options =>
     {
         options.Filters.Add<DomainExceptionFilter>();
+        options.Filters.Add<ProjectActionFilter>(); // US-237: where a project action ends
         options.Filters.Add<DomainErrorFromTempDataFilter>();
         options.Filters.Add<ComplianceTracker.Web.Security.AuditorScopeFilter>(); // US-182
     })

@@ -12,6 +12,7 @@ using ComplianceTracker.Application.WorkItems;
 using ComplianceTracker.Domain.Projects;
 using ComplianceTracker.Web.Filters;
 using ComplianceTracker.Web.Models;
+using static ComplianceTracker.Web.Filters.ProjectActionResults;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ComplianceTracker.Web.Controllers
@@ -227,20 +228,20 @@ namespace ComplianceTracker.Web.Controllers
         // POST /Projects/AssessNis2: US-142 R3, the NIS2 scope check of the organisation (DecideCompliance)
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Nis2Scope)]
+        [ProjectAction(ProjectTabs.Nis2Scope)]
         public async Task<IActionResult> AssessNis2(
             Guid projectId, Domain.Organizations.Sector sector, Domain.Organizations.Nis2Service service, int employees,
             decimal turnover, decimal balanceSheet, bool designated,
             [FromServices] Application.Organizations.OrganisationAreaService areaService, CancellationToken cancellationToken)
         {
             await areaService.AssessNis2Async(projectId, new Application.Organizations.Nis2Answers(sector, service, employees, turnover, balanceSheet, designated), cancellationToken);
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.Nis2Scope });
+            return Done();
         }
 
         // POST /Projects/SetNis2: US-142, NIS2 switched on or off in the organisation area by hand (DecideCompliance)
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Overview)]
+        [ProjectAction(ProjectTabs.Overview)]
         public async Task<IActionResult> SetNis2(
             Guid projectId, bool on, string? tab, [FromServices] Application.Organizations.OrganisationAreaService areaService,
             CancellationToken cancellationToken)
@@ -277,7 +278,7 @@ namespace ComplianceTracker.Web.Controllers
         [ValidateAntiForgeryToken]
         [RequestSizeLimit(MaxDocumentRequestSize)]
         [RequestFormLimits(MultipartBodyLengthLimit = MaxDocumentRequestSize)]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.ProductRequirements)]
+        [ProjectAction(ProjectTabs.ProductRequirements)]
         // US-033: idPattern says how IDs look in a Word document. US-034: kind is requirements or use cases.
         public async Task<IActionResult> UploadRequirementDocument(
             Guid projectId, IFormFile? file, Guid? documentId, string? idPattern, Domain.WorkItems.DocumentKind? kind,
@@ -292,7 +293,7 @@ namespace ComplianceTracker.Web.Controllers
             await file.CopyToAsync(buffer, cancellationToken);
             await _documents.UploadAsync(projectId, file.FileName, buffer.ToArray(), documentId, idPattern,
                 kind ?? Domain.WorkItems.DocumentKind.RequirementSpecification, cancellationToken);
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.ProductRequirements });
+            return Done();
         }
 
         // GET /Projects/RequirementDocumentFile/{id}?versionId=...: R7, for anyone in the organisation (R8: 404 for others)
@@ -314,72 +315,72 @@ namespace ComplianceTracker.Web.Controllers
         // and a token can be given at once (needed for a GitHub Project). The token is never sent back to the page.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.ProductRequirements)]
+        [ProjectAction(ProjectTabs.ProductRequirements)]
         public async Task<IActionResult> LinkGitHub(Guid projectId, string? repository, string? label, string? token, CancellationToken cancellationToken)
         {
             await _sync.LinkGitHubAddressAsync(projectId, repository ?? "", label, token, cancellationToken);
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.ProductRequirements });
+            return Done();
         }
 
         // POST /Projects/ChooseGitHubProject: US-107 R3
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.ProductRequirements)]
+        [ProjectAction(ProjectTabs.ProductRequirements)]
         public async Task<IActionResult> ChooseGitHubProject(Guid projectId, int number, CancellationToken cancellationToken)
         {
             await _sync.ChooseGitHubProjectAsync(projectId, number, cancellationToken);
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.ProductRequirements });
+            return Done();
         }
 
         // POST /Projects/SetGitHubToken: US-031 R1-R3. A refused token is shown as an error and never sent back to the page.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.ProductRequirements)]
+        [ProjectAction(ProjectTabs.ProductRequirements)]
         public async Task<IActionResult> SetGitHubToken(Guid projectId, string? token, CancellationToken cancellationToken)
         {
             await _sync.SetGitHubTokenAsync(projectId, token ?? "", cancellationToken);
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.ProductRequirements });
+            return Done();
         }
 
         // POST /Projects/RemoveGitHubToken: US-031 R3
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.ProductRequirements)]
+        [ProjectAction(ProjectTabs.ProductRequirements)]
         public async Task<IActionResult> RemoveGitHubToken(Guid projectId, CancellationToken cancellationToken)
         {
             await _sync.RemoveGitHubTokenAsync(projectId, cancellationToken);
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.ProductRequirements });
+            return Done();
         }
 
         // POST /Projects/LinkAzureDevOps: US-030 R1–R3. Nothing is saved if Azure DevOps refuses the token.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.ProductRequirements)]
+        [ProjectAction(ProjectTabs.ProductRequirements)]
         public async Task<IActionResult> LinkAzureDevOps(
             Guid projectId, string? organization, string? project, string? areaPath, string? token, CancellationToken cancellationToken)
         {
             await _sync.LinkAzureDevOpsAsync(projectId, organization, project, areaPath, token, cancellationToken);
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.ProductRequirements });
+            return Done();
         }
 
         // POST /Projects/UnlinkAzureDevOps: US-030 R3
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.ProductRequirements)]
+        [ProjectAction(ProjectTabs.ProductRequirements)]
         public async Task<IActionResult> UnlinkAzureDevOps(Guid projectId, CancellationToken cancellationToken)
         {
             await _sync.UnlinkAzureDevOpsAsync(projectId, cancellationToken);
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.ProductRequirements });
+            return Done();
         }
 
         // POST /Projects/SyncNow: R5. A failed sync is shown on the page from the project's GitHub link.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.ProductRequirements)]
+        [ProjectAction(ProjectTabs.ProductRequirements)]
         public async Task<IActionResult> SyncNow(Guid projectId, CancellationToken cancellationToken)
         {
             await _sync.SyncNowAsync(projectId, cancellationToken);
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.ProductRequirements });
+            return Done();
         }
 
         // ---------------------------------------------------------- Requirements and user stories (US-021)
@@ -387,38 +388,37 @@ namespace ComplianceTracker.Web.Controllers
         // POST /Projects/LinkRequirement: links one of the project's user stories to a requirement, by hand
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Compliance, SubFrom = "sub")]
+        [ProjectAction(ProjectTabs.Compliance, SubFrom = "sub")]
         public async Task<IActionResult> LinkRequirement(Guid projectId, Guid requirementId, Guid workItemId, string? sub, CancellationToken cancellationToken)
         {
             await _compliance.LinkAsync(projectId, requirementId, workItemId, cancellationToken);
-            return BackTo(projectId, ComplianceFallback(sub));
+            return Done();
         }
 
         // POST /Projects/UnlinkRequirement: the link is kept as history
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Compliance, SubFrom = "sub")]
+        [ProjectAction(ProjectTabs.Compliance, SubFrom = "sub")]
         public async Task<IActionResult> UnlinkRequirement(Guid projectId, Guid linkId, string? sub, CancellationToken cancellationToken)
         {
             var (requirementId, workItemId, name) = await _compliance.UnlinkAsync(projectId, linkId, cancellationToken);
-            // US-174 R1: no question before, an Undo after
-            UndoOffer.Offer(TempData, _clock.GetUtcNow().UtcDateTime, $"Removed the link to {name}", "Projects", nameof(LinkRequirement), new()
+            // US-174 R1: no question before, an Undo after; the filter adds the page it was made on (US-228 R5)
+            return Done(undo: new ProjectUndo($"Removed the link to {name}", "Projects", nameof(LinkRequirement), new()
             {
                 ["projectId"] = projectId.ToString(), ["requirementId"] = requirementId.ToString(), ["workItemId"] = workItemId.ToString(),
                 ["sub"] = sub ?? ""
-            }, ReturnAddress.From(Request) ?? ComplianceFallback(sub)); // US-228 R5
-            return BackTo(projectId, ComplianceFallback(sub));
+            }));
         }
 
         // POST /Projects/MarkNotApplicable: US-043 R5. The reason is required.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Compliance, SubFrom = "sub")]
+        [ProjectAction(ProjectTabs.Compliance, SubFrom = "sub")]
         // US-144 R14: riskId names a risk of the project as the justification
         public async Task<IActionResult> MarkNotApplicable(Guid projectId, Guid requirementId, string? reason, string? sub, Guid? riskId, CancellationToken cancellationToken)
         {
             await _compliance.MarkNotApplicableAsync(projectId, requirementId, reason ?? "", cancellationToken, riskId);
-            return BackTo(projectId, ComplianceFallback(sub));
+            return Done();
         }
 
         // GET /Projects/Inherited/{id}: US-115 R4, the requirements a product inherits from the organisation
@@ -470,12 +470,12 @@ namespace ComplianceTracker.Web.Controllers
         [Microsoft.AspNetCore.Authorization.Authorize] // also in the global policy; said here so CodeQL sees the check
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Compliance, SubFrom = "sub")]
+        [ProjectAction(ProjectTabs.Compliance, SubFrom = "sub")]
         public async Task<IActionResult> ChangeRequirementScope(Guid projectId, Guid requirementId, Domain.Mappings.RequirementScope scope, string? reason, string? sub,
             [FromServices] InheritedRequirements inherited, CancellationToken cancellationToken)
         {
             await inherited.ChangeScopeAsync(requirementId, scope, reason ?? "", cancellationToken);
-            return BackTo(projectId, ComplianceFallback(sub));
+            return Done();
         }
 
         // GET /Projects/DoneAudit/{id}?show=failing: US-109 R6, every work item with its Definition of Done; for everyone, the
@@ -547,42 +547,42 @@ namespace ComplianceTracker.Web.Controllers
         [Microsoft.AspNetCore.Authorization.Authorize] // also in the global policy; said here so CodeQL sees the check
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Compliance, SubFrom = "sub")]
+        [ProjectAction(ProjectTabs.Compliance, SubFrom = "sub")]
         public async Task<IActionResult> DecideDocumentationEnough(Guid projectId, Guid requirementId, bool enough, string? reason, string? sub, CancellationToken cancellationToken)
         {
             await _compliance.DecideDocumentationEnoughAsync(projectId, requirementId, enough, reason ?? "", cancellationToken);
-            return BackTo(projectId, ComplianceFallback(sub));
+            return Done();
         }
 
         // POST /Projects/ChangeEvidenceKind: US-204 R2, documentation or proof
         [Microsoft.AspNetCore.Authorization.Authorize] // also in the global policy; said here so CodeQL sees the check
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Evidence)]
+        [ProjectAction(ProjectTabs.Evidence)]
         public async Task<IActionResult> ChangeEvidenceKind(Guid projectId, Guid evidenceId, Domain.Mappings.EvidenceKind kind, CancellationToken cancellationToken)
         {
             await _compliance.ChangeEvidenceKindAsync(projectId, evidenceId, kind, cancellationToken);
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.Evidence });
+            return Done();
         }
 
         // POST /Projects/MarkApplicable: US-043 R5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Compliance, SubFrom = "sub")]
+        [ProjectAction(ProjectTabs.Compliance, SubFrom = "sub")]
         public async Task<IActionResult> MarkApplicable(Guid projectId, Guid requirementId, string? sub, CancellationToken cancellationToken)
         {
             await _compliance.MarkApplicableAsync(projectId, requirementId, cancellationToken);
-            return BackTo(projectId, ComplianceFallback(sub));
+            return Done();
         }
 
         // POST /Projects/ConfirmReview: US-110 R5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Compliance, SubFrom = "sub")]
+        [ProjectAction(ProjectTabs.Compliance, SubFrom = "sub")]
         public async Task<IActionResult> ConfirmReview(Guid projectId, Guid requirementId, string? sub, string? show, CancellationToken cancellationToken)
         {
             await _compliance.ConfirmReviewAsync(projectId, requirementId, cancellationToken);
-            return BackTo(projectId, ComplianceFallback(sub, show));
+            return Done();
         }
 
         // ---------------------------------------------------------- Evidence (US-057)
@@ -595,7 +595,7 @@ namespace ComplianceTracker.Web.Controllers
         [ValidateAntiForgeryToken]
         [RequestSizeLimit(MaxEvidenceRequestSize)]
         [RequestFormLimits(MultipartBodyLengthLimit = MaxEvidenceRequestSize)]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Compliance, SubFrom = "sub")]
+        [ProjectAction(ProjectTabs.Compliance, SubFrom = "sub")]
         public async Task<IActionResult> AddEvidence(
             Guid projectId, Guid requirementId, string? title, string? url, IFormFile? file, DateOnly? validUntil, string? sub,
             CancellationToken cancellationToken)
@@ -621,33 +621,32 @@ namespace ComplianceTracker.Web.Controllers
                 TempData["NoReviewDate"] = Domain.Organizations.ReviewDefaults.NoDateWarning; // US-195 R2
             }
 
-            return BackTo(projectId, ComplianceFallback(sub));
+            return Done();
         }
 
         // POST /Projects/RemoveEvidence: R5, kept as history. US-059: off this requirement; removed when it proved nothing else.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Compliance, SubFrom = "sub")]
+        [ProjectAction(ProjectTabs.Compliance, SubFrom = "sub")]
         public async Task<IActionResult> RemoveEvidence(Guid projectId, Guid evidenceId, Guid requirementId, string? sub, CancellationToken cancellationToken)
         {
             await _compliance.RemoveEvidenceAsync(projectId, evidenceId, requirementId, cancellationToken);
-            // US-174 R1: no question before, an Undo after
-            UndoOffer.Offer(TempData, _clock.GetUtcNow().UtcDateTime, "Removed the evidence from the requirement", "Projects", nameof(LinkExistingEvidence), new()
+            // US-174 R1: no question before, an Undo after; the filter adds the page it was made on (US-228 R5)
+            return Done(undo: new ProjectUndo("Removed the evidence from the requirement", "Projects", nameof(LinkExistingEvidence), new()
             {
                 ["projectId"] = projectId.ToString(), ["requirementId"] = requirementId.ToString(), ["evidenceId"] = evidenceId.ToString(),
                 ["sub"] = sub ?? ""
-            }, ReturnAddress.From(Request) ?? ComplianceFallback(sub)); // US-228 R5
-            return BackTo(projectId, ComplianceFallback(sub));
+            }));
         }
 
         // POST /Projects/LinkExistingEvidence: US-059, "Pick existing evidence" on a Compliance tab row
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Compliance, SubFrom = "sub")]
+        [ProjectAction(ProjectTabs.Compliance, SubFrom = "sub")]
         public async Task<IActionResult> LinkExistingEvidence(Guid projectId, Guid requirementId, Guid evidenceId, string? sub, CancellationToken cancellationToken)
         {
             await _compliance.LinkExistingEvidenceAsync(projectId, requirementId, evidenceId, cancellationToken);
-            return BackTo(projectId, ComplianceFallback(sub));
+            return Done();
         }
 
         // ---------------------------------------------------------- Evidence suggestions (US-058)
@@ -657,7 +656,7 @@ namespace ComplianceTracker.Web.Controllers
         [ValidateAntiForgeryToken]
         [RequestSizeLimit(MaxEvidenceRequestSize)]
         [RequestFormLimits(MultipartBodyLengthLimit = MaxEvidenceRequestSize)]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Evidence)]
+        [ProjectAction(ProjectTabs.Evidence)]
         public async Task<IActionResult> UploadTestResults(
             Guid projectId, IFormFile? file, [FromServices] EvidenceSuggestionService suggestions, CancellationToken cancellationToken)
         {
@@ -689,23 +688,23 @@ namespace ComplianceTracker.Web.Controllers
         // POST /Projects/AcceptSuggestedEvidence: R4
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Compliance, SubFrom = "sub")]
+        [ProjectAction(ProjectTabs.Compliance, SubFrom = "sub")]
         public async Task<IActionResult> AcceptSuggestedEvidence(
             Guid projectId, Guid suggestionId, string? sub, [FromServices] EvidenceSuggestionService suggestions, CancellationToken cancellationToken)
         {
             await suggestions.AcceptAsync(projectId, suggestionId, cancellationToken);
-            return BackTo(projectId, ComplianceFallback(sub));
+            return Done();
         }
 
         // POST /Projects/RejectSuggestedEvidence: R5, with a reason
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Compliance, SubFrom = "sub")]
+        [ProjectAction(ProjectTabs.Compliance, SubFrom = "sub")]
         public async Task<IActionResult> RejectSuggestedEvidence(
             Guid projectId, Guid suggestionId, string? reason, string? sub, [FromServices] EvidenceSuggestionService suggestions, CancellationToken cancellationToken)
         {
             await suggestions.RejectAsync(projectId, suggestionId, reason, cancellationToken);
-            return BackTo(projectId, ComplianceFallback(sub));
+            return Done();
         }
 
         // ---------------------------------------------------------- Evidence tab (US-059)
@@ -715,7 +714,7 @@ namespace ComplianceTracker.Web.Controllers
         [ValidateAntiForgeryToken]
         [RequestSizeLimit(MaxEvidenceRequestSize)]
         [RequestFormLimits(MultipartBodyLengthLimit = MaxEvidenceRequestSize)]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Evidence)]
+        [ProjectAction(ProjectTabs.Evidence)]
         public async Task<IActionResult> UploadEvidence(
             Guid projectId, string? title, string? url, IFormFile? file, DateOnly? validUntil,
             [FromServices] EvidenceService evidence, CancellationToken cancellationToken)
@@ -744,45 +743,45 @@ namespace ComplianceTracker.Web.Controllers
                 TempData["NoReviewDate"] = Domain.Organizations.ReviewDefaults.NoDateWarning; // US-195 R2
             }
 
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.Evidence });
+            return Done();
         }
 
         // POST /Projects/LinkEvidence: R2, one evidence to one or more requirements
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Evidence)]
+        [ProjectAction(ProjectTabs.Evidence)]
         public async Task<IActionResult> LinkEvidence(
             Guid projectId, Guid evidenceId, List<Guid> requirementIds, [FromServices] EvidenceService evidence, CancellationToken cancellationToken)
         {
             await evidence.LinkAsync(projectId, evidenceId, requirementIds, cancellationToken);
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.Evidence });
+            return Done();
         }
 
         // POST /Projects/UnlinkEvidence: R7, kept as history
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Evidence)]
+        [ProjectAction(ProjectTabs.Evidence)]
         public async Task<IActionResult> UnlinkEvidence(Guid projectId, Guid linkId, [FromServices] EvidenceService evidence, CancellationToken cancellationToken)
         {
             await evidence.UnlinkAsync(projectId, linkId, cancellationToken);
-            return BackTo(projectId, ReturnAddress.ForEvidence()); // US-228: the Link page or the Evidence tab
+            return Done();
         }
 
         // POST /Projects/RemoveProjectEvidence: R7, off every requirement
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Evidence)]
+        [ProjectAction(ProjectTabs.Evidence)]
         public async Task<IActionResult> RemoveProjectEvidence(Guid projectId, Guid evidenceId, [FromServices] EvidenceService evidence, CancellationToken cancellationToken)
         {
             await evidence.RemoveAsync(projectId, evidenceId, cancellationToken);
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.Evidence });
+            return Done();
         }
 
         // POST /Projects/MoreEvidenceSuggestions: R3, "Show more"
         [AiRateLimit] // US-097 R1
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Evidence)]
+        [ProjectAction(ProjectTabs.Evidence)]
         public async Task<IActionResult> MoreEvidenceSuggestions(Guid projectId, Guid evidenceId, [FromServices] EvidenceService evidence, CancellationToken cancellationToken)
         {
             try
@@ -794,13 +793,13 @@ namespace ComplianceTracker.Web.Controllers
                 TempData["EvidenceAiUnavailable"] = $"No suggestions: {e.Message}";
             }
 
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.Evidence });
+            return Done();
         }
 
         // POST /Projects/ApproveEvidenceSuggestion: R4
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Evidence)]
+        [ProjectAction(ProjectTabs.Evidence)]
         public async Task<IActionResult> ApproveEvidenceSuggestion(Guid projectId, Guid suggestionId, string? sub, [FromServices] EvidenceService evidence, CancellationToken cancellationToken,
             bool argumentConfirmed = false)
         {
@@ -821,63 +820,63 @@ namespace ComplianceTracker.Web.Controllers
         // POST /Projects/UndoEvidenceRejection, UndoStoryRejection: US-145 R6, the pair can be suggested again
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Evidence)]
+        [ProjectAction(ProjectTabs.Evidence)]
         public async Task<IActionResult> UndoEvidenceRejection(Guid projectId, Guid suggestionId, [FromServices] EvidenceService evidence, CancellationToken cancellationToken)
         {
             await evidence.UndoRejectionAsync(projectId, suggestionId, cancellationToken);
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.Evidence });
+            return Done();
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Compliance, SubFrom = "sub")]
+        [ProjectAction(ProjectTabs.Compliance, SubFrom = "sub")]
         public async Task<IActionResult> UndoStoryRejection(Guid projectId, Guid suggestionId, string? sub, [FromServices] Application.Ai.MappingSuggestionService mappings, CancellationToken cancellationToken)
         {
             await mappings.UndoRejectionAsync(projectId, suggestionId, cancellationToken);
-            return BackTo(projectId, ComplianceFallback(sub));
+            return Done();
         }
 
         // POST /Projects/CheckEvidence: US-038 R1, R8. ConfirmEvidenceCheck, OverruleEvidenceCheck: R2.
         [AiRateLimit] // US-097 R1
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Compliance, SubFrom = "sub")]
+        [ProjectAction(ProjectTabs.Compliance, SubFrom = "sub")]
         public async Task<IActionResult> CheckEvidence(Guid projectId, Guid evidenceId, Guid requirementId, string? sub,
             [FromServices] EvidenceCheckService checks, CancellationToken cancellationToken)
         {
             await checks.CheckAsync(projectId, evidenceId, requirementId, cancellationToken);
-            return BackTo(projectId, ComplianceFallback(sub));
+            return Done();
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Compliance, SubFrom = "sub")]
+        [ProjectAction(ProjectTabs.Compliance, SubFrom = "sub")]
         public async Task<IActionResult> ConfirmEvidenceCheck(Guid projectId, Guid checkId, string? sub, [FromServices] EvidenceCheckService checks, CancellationToken cancellationToken)
         {
             await checks.ConfirmAsync(projectId, checkId, cancellationToken);
-            return BackTo(projectId, ComplianceFallback(sub));
+            return Done();
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Compliance, SubFrom = "sub")]
+        [ProjectAction(ProjectTabs.Compliance, SubFrom = "sub")]
         public async Task<IActionResult> OverruleEvidenceCheck(Guid projectId, Guid checkId, Domain.Mappings.EvidenceVerdict? verdict, string? reason, string? sub,
             [FromServices] EvidenceCheckService checks, CancellationToken cancellationToken)
         {
             await checks.OverruleAsync(projectId, checkId, verdict, reason, cancellationToken);
-            return BackTo(projectId, ComplianceFallback(sub));
+            return Done();
         }
 
         // POST /Projects/AskTheAi: US-106 R1–R3, about one requirement
         [AiRateLimit] // US-097 R1
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Compliance, SubFrom = "sub")]
+        [ProjectAction(ProjectTabs.Compliance, SubFrom = "sub")]
         public async Task<IActionResult> AskTheAi(Guid projectId, Guid requirementId, string? sub, [FromServices] Application.Ai.AskTheAiService ai, CancellationToken cancellationToken)
         {
             var result = await ai.AskAboutRequirementAsync(projectId, requirementId, cancellationToken);
             TempData["ApplicabilityMessage"] = result.Summary;
-            return BackTo(projectId, ComplianceFallback(sub));
+            return Done();
         }
 
         // POST /Projects/DraftForGaps: US-108 R1–R5, the AI drafts work for one regulation's gaps in the project's form
@@ -885,7 +884,7 @@ namespace ComplianceTracker.Web.Controllers
         [AiRateLimit] // US-097 R1
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Compliance, SubFrom = "sub")]
+        [ProjectAction(ProjectTabs.Compliance, SubFrom = "sub")]
         public async Task<IActionResult> DraftForGaps(Guid projectId, Guid frameworkId, Domain.Mappings.DraftForm? form, string? sub,
             [FromServices] Application.Ai.GapDraftService drafts, CancellationToken cancellationToken)
         {
@@ -943,7 +942,7 @@ namespace ComplianceTracker.Web.Controllers
         // POST /Projects/AcceptStoryDraft: US-106 R4, with the person's changes
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Compliance, SubFrom = "sub")]
+        [ProjectAction(ProjectTabs.Compliance, SubFrom = "sub")]
         public async Task<IActionResult> AcceptStoryDraft(
             Guid projectId, Guid draftId, string? title, string? role, string? story, string? rules, string? examples, string? sub,
             [FromServices] Application.Ai.AskTheAiService ai, CancellationToken cancellationToken)
@@ -953,23 +952,23 @@ namespace ComplianceTracker.Web.Controllers
                 ? $"\"{draft.Title}\" is accepted. Add it to the project's requirements; it is linked when it comes in."
                 : $"\"{draft.Title}\" is accepted. Create the issue in GitHub; it is linked to the requirement at the next sync.";
             TempData["NewIssueAddress"] = address;
-            return BackTo(projectId, ComplianceFallback(sub));
+            return Done();
         }
 
         // POST /Projects/DiscardStoryDraft: US-106 R6
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Compliance, SubFrom = "sub")]
+        [ProjectAction(ProjectTabs.Compliance, SubFrom = "sub")]
         public async Task<IActionResult> DiscardStoryDraft(Guid projectId, Guid draftId, string? reason, string? sub, [FromServices] Application.Ai.AskTheAiService ai, CancellationToken cancellationToken)
         {
             await ai.DiscardDraftAsync(projectId, draftId, reason, cancellationToken);
-            return BackTo(projectId, ComplianceFallback(sub));
+            return Done();
         }
 
         // POST /Projects/RejectEvidenceSuggestion: R4, with a reason
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Evidence)]
+        [ProjectAction(ProjectTabs.Evidence)]
         public async Task<IActionResult> RejectEvidenceSuggestion(
             Guid projectId, Guid suggestionId, Domain.Mappings.RejectionReason? reason, string? comment,
             [FromServices] EvidenceService evidence, CancellationToken cancellationToken, string? sub = null)
@@ -998,13 +997,13 @@ namespace ComplianceTracker.Web.Controllers
         // POST /Projects/Classify: R1–R4, R7
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId")]
+        [ProjectAction(ProjectTabs.Overview)]
         public async Task<IActionResult> Classify(
             Guid projectId, Guid frameworkId, string? classCode, string? reason,
             [FromServices] ClassificationService classifications, CancellationToken cancellationToken)
         {
             await classifications.ClassifyAsync(projectId, frameworkId, classCode, reason, cancellationToken);
-            return RedirectToAction(nameof(Details), new { id = projectId });
+            return Done();
         }
 
         // ---------------------------------------------------------- Security events (US-073)
@@ -1019,7 +1018,7 @@ namespace ComplianceTracker.Web.Controllers
         // POST /Projects/RecordSecurityEvent: R2
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.SecurityEvents)]
+        [ProjectAction(ProjectTabs.SecurityEvents)]
         public async Task<IActionResult> RecordSecurityEvent(
             Guid projectId, Domain.Security.SecurityEventKind kind, string? title, string? description, DateTime? awareAt,
             [FromServices] Application.Security.SecurityEventService events, CancellationToken cancellationToken)
@@ -1034,7 +1033,7 @@ namespace ComplianceTracker.Web.Controllers
                 TempData["ApprovalRequested"] = NotReportableWaits;
             }
 
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.SecurityEvents });
+            return Done();
         }
 
         // ---------------------------------------------------------- Scans (US-078)
@@ -1047,7 +1046,7 @@ namespace ComplianceTracker.Web.Controllers
         [ValidateAntiForgeryToken]
         [RequestSizeLimit(MaxScanRequestSize)]
         [RequestFormLimits(MultipartBodyLengthLimit = MaxScanRequestSize)]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Scans)]
+        [ProjectAction(ProjectTabs.Scans)]
         public async Task<IActionResult> UploadScan(
             Guid projectId, IFormFile? file, [FromServices] Application.Scanning.ScanService scans, CancellationToken cancellationToken)
         {
@@ -1060,35 +1059,35 @@ namespace ComplianceTracker.Web.Controllers
             await file.CopyToAsync(memory, cancellationToken);
             var scan = await scans.UploadAsync(projectId, file.FileName, memory.ToArray(), cancellationToken);
             TempData["ScanImported"] = scan.Summary;
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.Scans });
+            return Done();
         }
 
         // POST /Projects/CreateUploadToken: US-122 R2, the token is shown once on the next page
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Scans)]
+        [ProjectAction(ProjectTabs.Scans)]
         public async Task<IActionResult> CreateUploadToken(
             Guid projectId, string? name, [FromServices] Application.Scanning.ScanService scans, CancellationToken cancellationToken)
         {
             TempData["NewUploadToken"] = await scans.CreateUploadTokenAsync(projectId, name, cancellationToken);
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.Scans });
+            return Done();
         }
 
         // POST /Projects/RevokeUploadToken: US-122 R3
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Scans)]
+        [ProjectAction(ProjectTabs.Scans)]
         public async Task<IActionResult> RevokeUploadToken(
             Guid projectId, Guid tokenId, [FromServices] Application.Scanning.ScanService scans, CancellationToken cancellationToken)
         {
             await scans.RevokeUploadTokenAsync(projectId, tokenId, cancellationToken);
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.Scans });
+            return Done();
         }
 
         // POST /Projects/FetchScansFromGitHub: US-121 R1, R5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Scans)]
+        [ProjectAction(ProjectTabs.Scans)]
         public async Task<IActionResult> FetchScansFromGitHub(
             Guid projectId, [FromServices] Application.Scanning.ScanService scans, CancellationToken cancellationToken)
         {
@@ -1104,24 +1103,24 @@ namespace ComplianceTracker.Web.Controllers
                 TempData["ScanWarnings"] = string.Join("\n", warnings);
             }
 
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.Scans });
+            return Done();
         }
 
         // POST /Projects/AcceptFinding: R4
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Scans)]
+        [ProjectAction(ProjectTabs.Scans)]
         public async Task<IActionResult> AcceptFinding(
             Guid projectId, Guid findingId, string? reason, [FromServices] Application.Scanning.ScanService scans, CancellationToken cancellationToken)
         {
             await scans.AcceptFindingAsync(projectId, findingId, reason, cancellationToken);
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.Scans });
+            return Done();
         }
 
         // POST /Projects/FetchSbomFromGitHub: US-148 R3, R8
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Scans)]
+        [ProjectAction(ProjectTabs.Scans)]
         public async Task<IActionResult> FetchSbomFromGitHub(
             Guid projectId, [FromServices] Application.Scanning.SbomService sboms, CancellationToken cancellationToken)
         {
@@ -1133,7 +1132,7 @@ namespace ComplianceTracker.Web.Controllers
             }
 
             TempData["SbomUnavailable"] = unavailable;
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.Scans });
+            return Done();
         }
 
         // POST /Projects/UploadSbom: US-079 R1, R2, R7. The SBOM is for one product version.
@@ -1141,7 +1140,7 @@ namespace ComplianceTracker.Web.Controllers
         [ValidateAntiForgeryToken]
         [RequestSizeLimit(MaxScanRequestSize)]
         [RequestFormLimits(MultipartBodyLengthLimit = MaxScanRequestSize)]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Scans)]
+        [ProjectAction(ProjectTabs.Scans)]
         public async Task<IActionResult> UploadSbom(
             Guid projectId, string? productVersion, IFormFile? file, [FromServices] Application.Scanning.SbomService sboms, CancellationToken cancellationToken)
         {
@@ -1160,7 +1159,7 @@ namespace ComplianceTracker.Web.Controllers
         // POST /Projects/SbomAsEvidence: US-079 R4. The SBOM file becomes evidence for the requirement (US-057), with its SHA-256.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Scans)]
+        [ProjectAction(ProjectTabs.Scans)]
         public async Task<IActionResult> SbomAsEvidence(
             Guid projectId, Guid sbomId, Guid requirementId, [FromServices] Application.Scanning.SbomService sboms, CancellationToken cancellationToken)
         {
@@ -1175,7 +1174,7 @@ namespace ComplianceTracker.Web.Controllers
         // POST /Projects/ScanAsEvidence: R5. The scan file becomes evidence for the requirement (US-057), with its SHA-256.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Scans)]
+        [ProjectAction(ProjectTabs.Scans)]
         public async Task<IActionResult> ScanAsEvidence(
             Guid projectId, Guid scanId, Guid requirementId, [FromServices] Application.Scanning.ScanService scans, CancellationToken cancellationToken)
         {
@@ -1185,72 +1184,72 @@ namespace ComplianceTracker.Web.Controllers
             await _compliance.AddEvidenceFileAsync(projectId, requirementId, $"{scan.Tool} scan {scan.ScannedAt.ToLocalTime():dd-MM-yyyy}",
                 fileName, content, null, cancellationToken, Domain.Mappings.EvidenceSource.Scan);
             TempData["ScanImported"] = $"{scan.Tool} scan added as evidence";
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.Scans });
+            return Done();
         }
 
         // POST /Projects/MarkSecurityReportSent: R4
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.SecurityEvents)]
+        [ProjectAction(ProjectTabs.SecurityEvents)]
         public async Task<IActionResult> MarkSecurityReportSent(
             Guid projectId, Guid eventId, Domain.Security.SecurityReportKind report, DateTime? sentAt, string? reference,
             [FromServices] Application.Security.SecurityEventService events, CancellationToken cancellationToken)
         {
             var at = sentAt is { } sent ? Utc(sent) : _clock.GetUtcNow().UtcDateTime;
             await events.MarkSentAsync(projectId, eventId, report, at, reference, cancellationToken);
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.SecurityEvents });
+            return Done();
         }
 
         // POST /Projects/MarkSecurityFixAvailable: Art. 14(2)(c)
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.SecurityEvents)]
+        [ProjectAction(ProjectTabs.SecurityEvents)]
         public async Task<IActionResult> MarkSecurityFixAvailable(
             Guid projectId, Guid eventId, DateTime? fixAvailableAt,
             [FromServices] Application.Security.SecurityEventService events, CancellationToken cancellationToken)
         {
             var at = fixAvailableAt is { } fix ? Utc(fix) : _clock.GetUtcNow().UtcDateTime;
             await events.MarkFixAvailableAsync(projectId, eventId, at, cancellationToken);
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.SecurityEvents });
+            return Done();
         }
 
         // POST /Projects/CloseSecurityEvent: R1
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.SecurityEvents)]
+        [ProjectAction(ProjectTabs.SecurityEvents)]
         public async Task<IActionResult> CloseSecurityEvent(
             Guid projectId, Guid eventId, string? reason, [FromServices] Application.Security.SecurityEventService events, CancellationToken cancellationToken)
         {
             await events.CloseAsync(projectId, eventId, reason, cancellationToken);
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.SecurityEvents });
+            return Done();
         }
 
         // POST /Projects/SecurityEventRecordedInError: US-176 R1, R4
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.SecurityEvents)]
+        [ProjectAction(ProjectTabs.SecurityEvents)]
         public async Task<IActionResult> SecurityEventRecordedInError(
             Guid projectId, Guid eventId, string? reason, [FromServices] Application.Security.SecurityEventService events, CancellationToken cancellationToken)
         {
             await events.MarkRecordedInErrorAsync(projectId, eventId, reason, cancellationToken);
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.SecurityEvents });
+            return Done();
         }
 
         // POST /Projects/UndoAcceptFinding: US-176 R1
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Scans)]
+        [ProjectAction(ProjectTabs.Scans)]
         public async Task<IActionResult> UndoAcceptFinding(
             Guid projectId, Guid findingId, [FromServices] Application.Scanning.ScanService scans, CancellationToken cancellationToken)
         {
             await scans.UndoAcceptFindingAsync(projectId, findingId, cancellationToken);
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.Scans });
+            return Done();
         }
 
         // POST /Projects/RecordSuggestedSecurityEvent: US-128 R1, the awareness time can be changed
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.SecurityEvents)]
+        [ProjectAction(ProjectTabs.SecurityEvents)]
         public async Task<IActionResult> RecordSuggestedSecurityEvent(
             Guid projectId, Guid suggestionId, DateTime? awareAt, [FromServices] Application.Security.SecurityEventSuggestionService suggestions,
             [FromServices] Application.Approvals.ApprovalService approvals, CancellationToken cancellationToken)
@@ -1262,37 +1261,37 @@ namespace ComplianceTracker.Web.Controllers
                 TempData["ApprovalRequested"] = NotReportableWaits;
             }
 
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.SecurityEvents });
+            return Done();
         }
 
         // POST /Projects/DismissSecurityEventSuggestion: US-128 R6
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.SecurityEvents)]
+        [ProjectAction(ProjectTabs.SecurityEvents)]
         public async Task<IActionResult> DismissSecurityEventSuggestion(
             Guid projectId, Guid suggestionId, string? reason, [FromServices] Application.Security.SecurityEventSuggestionService suggestions,
             CancellationToken cancellationToken)
         {
             await suggestions.DismissAsync(projectId, suggestionId, reason, cancellationToken);
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.SecurityEvents });
+            return Done();
         }
 
         // POST /Projects/MarkSecurityEventDisclosed: US-127 (CRA Annex I, Part II (4))
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.SecurityEvents)]
+        [ProjectAction(ProjectTabs.SecurityEvents)]
         public async Task<IActionResult> MarkSecurityEventDisclosed(
             Guid projectId, Guid eventId, DateTime? disclosedAt, [FromServices] Application.Security.SecurityEventService events, CancellationToken cancellationToken)
         {
             var at = disclosedAt is { } d ? Utc(d) : _clock.GetUtcNow().UtcDateTime;
             await events.MarkDisclosedAsync(projectId, eventId, at, cancellationToken);
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.SecurityEvents });
+            return Done();
         }
 
         // POST /Projects/UpgradeSecurityEvent: US-127 R2–R4
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.SecurityEvents)]
+        [ProjectAction(ProjectTabs.SecurityEvents)]
         public async Task<IActionResult> UpgradeSecurityEvent(
             Guid projectId, Guid eventId, DateTime? reportableAt, string? reason, [FromServices] Application.Security.SecurityEventService events,
             CancellationToken cancellationToken)
@@ -1303,7 +1302,7 @@ namespace ComplianceTracker.Web.Controllers
             }
 
             await events.UpgradeAsync(projectId, eventId, Utc(at), reason, cancellationToken);
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.SecurityEvents });
+            return Done();
         }
 
         // ---------------------------------------------------------- Methods (US-104)
@@ -1311,12 +1310,12 @@ namespace ComplianceTracker.Web.Controllers
         // POST /Projects/ChooseRequirementMethods: R2, R4. The checkboxes send the methods that are ticked.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.ProductRequirements)]
+        [ProjectAction(ProjectTabs.ProductRequirements)]
         public async Task<IActionResult> ChooseRequirementMethods(Guid projectId, List<RequirementMethods> methods, CancellationToken cancellationToken)
         {
             var chosen = methods.Aggregate(Domain.Projects.RequirementMethods.None, (all, method) => all | method);
             await _service.ChangeRequirementMethodsAsync(projectId, chosen, cancellationToken);
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.ProductRequirements });
+            return Done();
         }
 
         // ---------------------------------------------------------- Technical documentation (US-056)
@@ -1361,14 +1360,14 @@ namespace ComplianceTracker.Web.Controllers
         // POST /Projects/CreateAuditPackage: R1–R5, for every member, also the Auditor. It is listed under the locked reports.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Reports)]
+        [ProjectAction(ProjectTabs.Reports)]
         public async Task<IActionResult> CreateAuditPackage(
             Guid projectId, string[]? frameworks, DateOnly? from, DateOnly? to, [FromServices] Application.Reports.AuditPackageService packages,
             CancellationToken cancellationToken)
         {
             var snapshot = await packages.CreateAsync(projectId, frameworks, from, to, cancellationToken);
             TempData["ReportLocked"] = $"Made \"{snapshot.Title}\" with the fingerprint {snapshot.Sha256}";
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.Reports });
+            return Done();
         }
 
         // ---------------------------------------------------------- Statement of Applicability (US-053)
@@ -1504,11 +1503,11 @@ namespace ComplianceTracker.Web.Controllers
         // POST /Projects/DismissGap: US-119 R5, with a reason; it stays away until its source changes
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Suggestions)]
+        [ProjectAction(ProjectTabs.Suggestions)]
         public async Task<IActionResult> DismissGap(Guid projectId, string? key, string? reason, [FromServices] Application.Projects.GapFinder gaps, CancellationToken cancellationToken)
         {
             await gaps.DismissAsync(projectId, key ?? "", reason, cancellationToken);
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.Suggestions });
+            return Done();
         }
 
         // ---------------------------------------------------------- US-146: evidence and user stories
@@ -1516,16 +1515,16 @@ namespace ComplianceTracker.Web.Controllers
         // POST /Projects/LinkEvidenceStory: R5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Evidence)]
+        [ProjectAction(ProjectTabs.Evidence)]
         public async Task<IActionResult> LinkEvidenceStory(Guid projectId, Guid evidenceId, Guid workItemId, [FromServices] EvidenceService evidence, CancellationToken cancellationToken)
         {
             await evidence.LinkStoryAsync(projectId, evidenceId, workItemId, cancellationToken);
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.Evidence });
+            return Done();
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Evidence)]
+        [ProjectAction(ProjectTabs.Evidence)]
         public async Task<IActionResult> UnlinkEvidenceStory(Guid projectId, Guid linkId, [FromServices] EvidenceService evidence, CancellationToken cancellationToken)
         {
             var (evidenceId, workItemId, name) = await evidence.UnlinkStoryAsync(projectId, linkId, cancellationToken);
@@ -1534,13 +1533,13 @@ namespace ComplianceTracker.Web.Controllers
             {
                 ["projectId"] = projectId.ToString(), ["evidenceId"] = evidenceId.ToString(), ["workItemId"] = workItemId.ToString()
             });
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.Evidence });
+            return Done();
         }
 
         // R6
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Evidence)]
+        [ProjectAction(ProjectTabs.Evidence)]
         public async Task<IActionResult> ApproveEvidenceStorySuggestion(Guid projectId, Guid suggestionId, [FromServices] EvidenceService evidence, CancellationToken cancellationToken,
             bool argumentConfirmed = false)
         {
@@ -1550,23 +1549,23 @@ namespace ComplianceTracker.Web.Controllers
             }
 
             await evidence.ApproveStoryAsync(projectId, suggestionId, argumentConfirmed, cancellationToken);
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.Evidence });
+            return Done();
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Evidence)]
+        [ProjectAction(ProjectTabs.Evidence)]
         public async Task<IActionResult> RejectEvidenceStorySuggestion(
             Guid projectId, Guid suggestionId, Domain.Mappings.RejectionReason? reason, string? comment, [FromServices] EvidenceService evidence, CancellationToken cancellationToken)
         {
             await evidence.RejectStoryAsync(projectId, suggestionId, reason, comment, cancellationToken);
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.Evidence });
+            return Done();
         }
 
         // POST /Projects/UseReportAsEvidence: R8, a locked management report as evidence for one requirement
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Reports)]
+        [ProjectAction(ProjectTabs.Reports)]
         public async Task<IActionResult> UseReportAsEvidence(Guid projectId, Guid snapshotId, Guid requirementId, [FromServices] EvidenceService evidence, CancellationToken cancellationToken)
         {
             await evidence.AddFromReportAsync(projectId, snapshotId, requirementId, cancellationToken);
@@ -1578,7 +1577,7 @@ namespace ComplianceTracker.Web.Controllers
         // POST /Projects/LockReport: R1, R5, R6. report is "traceability" (with audience and sub) or "technical-documentation".
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Reports)]
+        [ProjectAction(ProjectTabs.Reports)]
         public async Task<IActionResult> LockReport(
             Guid projectId, string? report, string? audience, string? sub, [FromServices] Application.Reports.ReportService reports,
             CancellationToken cancellationToken)
@@ -1593,7 +1592,7 @@ namespace ComplianceTracker.Web.Controllers
                     Enum.TryParse<Application.Reports.ReportAudience>(audience, ignoreCase: true, out var reader) ? reader : Application.Reports.ReportAudience.Team,
                     string.IsNullOrEmpty(sub) ? null : sub, cancellationToken);
             TempData["ReportLocked"] = $"Locked \"{snapshot.Title}\" with the fingerprint {snapshot.Sha256}";
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.Reports });
+            return Done();
         }
 
         // ---------------------------------------------------------- The management report's texts (US-040)
@@ -1601,7 +1600,7 @@ namespace ComplianceTracker.Web.Controllers
         // POST /Projects/DraftStatusTexts: R1, R5; without the AI the page says so and nothing changes
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Reports)]
+        [ProjectAction(ProjectTabs.Reports)]
         [Microsoft.AspNetCore.Authorization.Authorize] // also in the global policy; said here so CodeQL sees the check
         public async Task<IActionResult> DraftStatusTexts(Guid projectId, [FromServices] Application.Reports.StatusReportService texts, CancellationToken cancellationToken)
         {
@@ -1621,7 +1620,7 @@ namespace ComplianceTracker.Web.Controllers
         // POST /Projects/AcceptStatusText: R4
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Reports)]
+        [ProjectAction(ProjectTabs.Reports)]
         [Microsoft.AspNetCore.Authorization.Authorize] // also in the global policy; said here so CodeQL sees the check
         public async Task<IActionResult> AcceptStatusText(Guid projectId, Guid statusTextId, [FromServices] Application.Reports.StatusReportService texts,
             CancellationToken cancellationToken)
@@ -1633,7 +1632,7 @@ namespace ComplianceTracker.Web.Controllers
         // POST /Projects/EditStatusText: R4
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Reports)]
+        [ProjectAction(ProjectTabs.Reports)]
         [Microsoft.AspNetCore.Authorization.Authorize] // also in the global policy; said here so CodeQL sees the check
         public async Task<IActionResult> EditStatusText(Guid projectId, Guid statusTextId, string? text, [FromServices] Application.Reports.StatusReportService texts,
             CancellationToken cancellationToken)
@@ -1647,17 +1646,17 @@ namespace ComplianceTracker.Web.Controllers
         // POST /Projects/RequestSignatures
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Reports)]
+        [ProjectAction(ProjectTabs.Reports)]
         public async Task<IActionResult> RequestSignatures(Guid projectId, Guid snapshotId, [FromServices] Application.Reports.ReportSigningService signing, CancellationToken cancellationToken)
         {
             await signing.RequestAsync(snapshotId, cancellationToken);
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.Reports });
+            return Done();
         }
 
         // POST /Projects/SignReport: R2 a fresh sign-in, R3 the role. Sealed at once when both have signed (R4).
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Reports)]
+        [ProjectAction(ProjectTabs.Reports)]
         public async Task<IActionResult> SignReport(
             Guid projectId, Guid snapshotId, Domain.Reports.SignatureRole role, [FromServices] Application.Reports.ReportSigningService signing,
             CancellationToken cancellationToken)
@@ -1680,17 +1679,17 @@ namespace ComplianceTracker.Web.Controllers
                 });
             }
 
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.Reports });
+            return Done();
         }
 
         // POST /Projects/SealReport: R4 when the seal came after the last signature
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Reports)]
+        [ProjectAction(ProjectTabs.Reports)]
         public async Task<IActionResult> SealReport(Guid projectId, Guid snapshotId, [FromServices] Application.Reports.ReportSigningService signing, CancellationToken cancellationToken)
         {
             await signing.SealReportAsync(snapshotId, cancellationToken);
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.Reports });
+            return Done();
         }
 
         // GET /Projects/SealedReport/{id}?snapshotId=...: the signed and sealed PDF, for anyone in the organisation
@@ -1709,7 +1708,7 @@ namespace ComplianceTracker.Web.Controllers
         // POST /Projects/GrantAuditorAccess: US-182 R1, R4; the link is shown once (and mailed when a mail server is set up)
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Reports)]
+        [ProjectAction(ProjectTabs.Reports)]
         public async Task<IActionResult> GrantAuditorAccess(Guid projectId, string? email, DateOnly? from, DateOnly? until,
             [FromServices] Application.Organizations.AuditorAccessService access, CancellationToken cancellationToken)
         {
@@ -1722,7 +1721,7 @@ namespace ComplianceTracker.Web.Controllers
         // POST /Projects/RevokeAuditorAccess: US-182 R3, at once
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Reports)]
+        [ProjectAction(ProjectTabs.Reports)]
         public async Task<IActionResult> RevokeAuditorAccess(Guid projectId, Guid grantId,
             [FromServices] Application.Organizations.AuditorAccessService access, CancellationToken cancellationToken)
         {
@@ -1733,7 +1732,7 @@ namespace ComplianceTracker.Web.Controllers
         // POST /Projects/Checklist: US-047 R4, R8, R9, one action for every change of a checklist item
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId")]
+        [ProjectAction(ProjectTabs.Overview)]
         public async Task<IActionResult> Checklist(Guid projectId, string? key, string? change, string? comment, string? evidenceUrl, string? reason,
             [FromServices] Application.Projects.PhaseChecklistService checklist, CancellationToken cancellationToken, string? evidencePick = null)
         {
@@ -1782,7 +1781,7 @@ namespace ComplianceTracker.Web.Controllers
         [ValidateAntiForgeryToken]
         [RequestSizeLimit(MaxEvidenceRequestSize)]
         [RequestFormLimits(MultipartBodyLengthLimit = MaxEvidenceRequestSize)]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Reports)]
+        [ProjectAction(ProjectTabs.Reports)]
         public async Task<IActionResult> CheckFingerprint(
             Guid projectId, IFormFile? file, [FromServices] Application.Reports.ReportService reports, CancellationToken cancellationToken)
         {
@@ -1796,7 +1795,7 @@ namespace ComplianceTracker.Web.Controllers
             TempData["FingerprintCheck"] = check.Match is { } match
                 ? $"Matches the report locked on {match.LockedAt.ToLocalTime():dd-MM-yyyy HH:mm}: {match.Title}"
                 : $"Does not match any locked report (SHA-256 {check.Sha256})";
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.Reports });
+            return Done();
         }
 
         // ---------------------------------------------------------- AI suggestions (US-020, US-036)
@@ -1805,32 +1804,32 @@ namespace ComplianceTracker.Web.Controllers
         [AiRateLimit] // US-097 R1
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.ProductRequirements)]
+        [ProjectAction(ProjectTabs.ProductRequirements)]
         public async Task<IActionResult> SuggestMappings(Guid projectId, CancellationToken cancellationToken)
         {
             await _suggestions.SuggestAsync(projectId, cancellationToken);
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.ProductRequirements });
+            return Done();
         }
 
         // POST /Projects/ShowMoreSuggestions: US-036 R2
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.ProductRequirements)]
+        [ProjectAction(ProjectTabs.ProductRequirements)]
         public async Task<IActionResult> ShowMoreSuggestions(Guid projectId, Guid workItemId, CancellationToken cancellationToken)
         {
             await _suggestions.ShowMoreAsync(projectId, workItemId, cancellationToken);
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.ProductRequirements });
+            return Done();
         }
 
         // POST /Projects/SuggestForNotCovered: US-044 R3, R8. Only the open framework's not-covered requirements.
         [AiRateLimit] // US-097 R1
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Compliance, SubFrom = "sub")]
+        [ProjectAction(ProjectTabs.Compliance, SubFrom = "sub")]
         public async Task<IActionResult> SuggestForNotCovered(Guid projectId, Guid frameworkId, string? sub, CancellationToken cancellationToken)
         {
             await _suggestions.SuggestForNotCoveredAsync(projectId, frameworkId, cancellationToken);
-            return BackTo(projectId, ComplianceFallback(sub));
+            return Done();
         }
 
         // ---------------------------------------------------------- Requirements that need action (US-155)
@@ -1839,13 +1838,13 @@ namespace ComplianceTracker.Web.Controllers
         [AiRateLimit] // US-097 R1
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Compliance, SubFrom = "sub")]
+        [ProjectAction(ProjectTabs.Compliance, SubFrom = "sub")]
         public async Task<IActionResult> FindNeedsAction(
             Guid projectId, Guid frameworkId, string? sub, [FromServices] Application.Ai.NeedsActionService needsAction, CancellationToken cancellationToken)
         {
             var (needs, notApplying) = await needsAction.FindAsync(projectId, frameworkId, cancellationToken);
             TempData["ApplicabilityMessage"] = NeedsActionTexts.Found(needs, notApplying);
-            return BackTo(projectId, ComplianceFallback(sub));
+            return Done();
         }
 
         // POST /Projects/SuggestStoriesForRequirement: #52. The project's own stories for one requirement (US-020), from its
@@ -1853,39 +1852,39 @@ namespace ComplianceTracker.Web.Controllers
         [AiRateLimit] // US-097 R1
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Compliance, SubFrom = "sub")]
+        [ProjectAction(ProjectTabs.Compliance, SubFrom = "sub")]
         public async Task<IActionResult> SuggestStoriesForRequirement(Guid projectId, Guid requirementId, string? sub, CancellationToken cancellationToken)
         {
             var made = await _suggestions.SuggestForRequirementAsync(projectId, requirementId, cancellationToken);
             TempData["ApplicabilityMessage"] = made == 0
                 ? "No story in the project matches this requirement well enough. A new story can be drafted under More."
                 : made == 1 ? "1 story from the project is suggested below." : $"{made} stories from the project are suggested below.";
-            return BackTo(projectId, ComplianceFallback(sub));
+            return Done();
         }
 
         // POST /Projects/CreateStoryForNeedsAction: R5. The person agrees; the AI drafts a story (US-106).
         [AiRateLimit] // US-097 R1
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Compliance, SubFrom = "sub")]
+        [ProjectAction(ProjectTabs.Compliance, SubFrom = "sub")]
         public async Task<IActionResult> CreateStoryForNeedsAction(
             Guid projectId, Guid markId, string? sub, [FromServices] Application.Ai.NeedsActionService needsAction, CancellationToken cancellationToken)
         {
             var result = await needsAction.CreateStoryAsync(projectId, markId, cancellationToken);
             TempData["ApplicabilityMessage"] = result.Summary;
-            return BackTo(projectId, ComplianceFallback(sub));
+            return Done();
         }
 
         // POST /Projects/DismissNeedsAction: R6. Not needed: the requirement becomes not applicable with the reason.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Compliance, SubFrom = "sub")]
+        [ProjectAction(ProjectTabs.Compliance, SubFrom = "sub")]
         public async Task<IActionResult> DismissNeedsAction(
             Guid projectId, Guid markId, string? reason, Guid? riskId, string? sub, [FromServices] Application.Ai.NeedsActionService needsAction,
             CancellationToken cancellationToken)
         {
             await needsAction.DismissAsync(projectId, markId, reason, riskId, cancellationToken);
-            return BackTo(projectId, ComplianceFallback(sub));
+            return Done();
         }
 
         // ---------------------------------------------------------- Not applicable, suggested by the AI (US-060, US-061)
@@ -1894,7 +1893,7 @@ namespace ComplianceTracker.Web.Controllers
         [AiRateLimit] // US-097 R1
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Compliance, SubFrom = "sub")]
+        [ProjectAction(ProjectTabs.Compliance, SubFrom = "sub")]
         public async Task<IActionResult> SuggestNotApplicable(
             Guid projectId, Guid frameworkId, string? sub, [FromServices] ApplicabilitySuggestionService applicability, CancellationToken cancellationToken)
         {
@@ -1902,46 +1901,46 @@ namespace ComplianceTracker.Web.Controllers
             TempData["ApplicabilityMessage"] = made == 0
                 ? "The AI found no requirement that clearly does not apply"
                 : $"The AI suggests {made} {(made == 1 ? "requirement" : "requirements")} as not applicable. Accept or reject each one.";
-            return BackTo(projectId, ComplianceFallback(sub));
+            return Done();
         }
 
         // POST /Projects/AcceptApplicability: US-060 R6, R8. The reason can be edited before it is accepted.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Compliance, SubFrom = "sub")]
+        [ProjectAction(ProjectTabs.Compliance, SubFrom = "sub")]
         public async Task<IActionResult> AcceptApplicability(
             Guid projectId, Guid suggestionId, string? reason, string? sub, [FromServices] ApplicabilitySuggestionService applicability,
             CancellationToken cancellationToken)
         {
             await applicability.AcceptAsync(projectId, suggestionId, reason, cancellationToken);
-            return BackTo(projectId, ComplianceFallback(sub));
+            return Done();
         }
 
         // POST /Projects/RejectApplicability: US-060 R8
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Compliance, SubFrom = "sub")]
+        [ProjectAction(ProjectTabs.Compliance, SubFrom = "sub")]
         public async Task<IActionResult> RejectApplicability(
             Guid projectId, Guid suggestionId, string? sub, [FromServices] ApplicabilitySuggestionService applicability, CancellationToken cancellationToken)
         {
             await applicability.RejectAsync(projectId, suggestionId, cancellationToken);
-            return BackTo(projectId, ComplianceFallback(sub));
+            return Done();
         }
 
         // POST /Projects/KeepNotApplicable: US-061 R3
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Compliance, SubFrom = "sub")]
+        [ProjectAction(ProjectTabs.Compliance, SubFrom = "sub")]
         public async Task<IActionResult> KeepNotApplicable(Guid projectId, Guid requirementId, string? sub, CancellationToken cancellationToken)
         {
             await _compliance.KeepNotApplicableAsync(projectId, requirementId, cancellationToken);
-            return BackTo(projectId, ComplianceFallback(sub));
+            return Done();
         }
 
         // POST /Projects/ApproveSuggestion: US-020 R6. US-044 R5: decided on the Compliance tab, back to the same view.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Compliance, SubFrom = "sub")]
+        [ProjectAction(ProjectTabs.Compliance, SubFrom = "sub")]
         public async Task<IActionResult> ApproveSuggestion(Guid projectId, Guid suggestionId, string? sub, string? show, CancellationToken cancellationToken,
             bool argumentConfirmed = false)
         {
@@ -1951,7 +1950,7 @@ namespace ComplianceTracker.Web.Controllers
             }
 
             await _suggestions.ApproveAsync(projectId, suggestionId, argumentConfirmed, cancellationToken);
-            return BackTo(projectId, ComplianceFallback(sub, show));
+            return Done();
         }
 
         // GET /Projects/ConfirmSuggestion: US-221 R1-R5, the AI's argument and the second confirmation before a link is made.
@@ -1991,12 +1990,12 @@ namespace ComplianceTracker.Web.Controllers
         // POST /Projects/RejectSuggestion: US-020 R7. An unknown reason binds as null and is refused by the domain.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Compliance, SubFrom = "sub")]
+        [ProjectAction(ProjectTabs.Compliance, SubFrom = "sub")]
         public async Task<IActionResult> RejectSuggestion(
             Guid projectId, Guid suggestionId, RejectionReason? reason, string? comment, string? sub, string? show, CancellationToken cancellationToken)
         {
             await _suggestions.RejectAsync(projectId, suggestionId, reason, comment, cancellationToken);
-            return BackTo(projectId, ComplianceFallback(sub, show));
+            return Done();
         }
 
         // ---------------------------------------------------------- Editing (US-024)
@@ -2050,37 +2049,34 @@ namespace ComplianceTracker.Web.Controllers
         // POST /Projects/WithdrawScan: US-177 R1, R4
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Scans)]
+        [ProjectAction(ProjectTabs.Scans)]
         public async Task<IActionResult> WithdrawScan(Guid projectId, Guid scanId, string? reason,
             [FromServices] Application.Scanning.ScanService scans, CancellationToken cancellationToken)
         {
             await scans.WithdrawAsync(projectId, scanId, reason, cancellationToken);
-            TempData["Success"] = "The scan is withdrawn. Its new findings are gone, and the findings it closed are open again.";
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.Scans });
+            return Done("The scan is withdrawn. Its new findings are gone, and the findings it closed are open again.");
         }
 
         // POST /Projects/WithdrawSbom: US-177 R3, R4
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Scans)]
+        [ProjectAction(ProjectTabs.Scans)]
         public async Task<IActionResult> WithdrawSbom(Guid projectId, Guid sbomId, string? reason,
             [FromServices] Application.Scanning.SbomService sboms, CancellationToken cancellationToken)
         {
             await sboms.WithdrawAsync(projectId, sbomId, reason, cancellationToken);
-            TempData["Success"] = "The SBOM is withdrawn. The previous SBOM of the version is the current one again.";
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.Scans });
+            return Done("The SBOM is withdrawn. The previous SBOM of the version is the current one again.");
         }
 
         // POST /Projects/WithdrawRequirementDocumentVersion: US-177 R4
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.ProductRequirements)]
+        [ProjectAction(ProjectTabs.ProductRequirements)]
         public async Task<IActionResult> WithdrawRequirementDocumentVersion(Guid projectId, Guid versionId, string? reason,
             [FromServices] Application.WorkItems.RequirementDocumentService documents, CancellationToken cancellationToken)
         {
             await documents.WithdrawVersionAsync(projectId, versionId, reason, cancellationToken);
-            TempData["Success"] = "The version is withdrawn. The stories only it brought are marked removed.";
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.ProductRequirements });
+            return Done("The version is withdrawn. The stories only it brought are marked removed.");
         }
 
         // GET /Projects/TestResults/{id}: US-177, the uploads of test results whose suggestions still wait, to withdraw one.
@@ -2103,7 +2099,7 @@ namespace ComplianceTracker.Web.Controllers
         // POST /Projects/WithdrawTestResults: US-177 R4
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Evidence)]
+        [ProjectAction(ProjectTabs.Evidence)]
         public async Task<IActionResult> WithdrawTestResults(Guid projectId, string? sha256, string? reason,
             [FromServices] EvidenceSuggestionService suggestions, CancellationToken cancellationToken)
         {
@@ -2115,23 +2111,21 @@ namespace ComplianceTracker.Web.Controllers
         // POST /Projects/Archive: US-028 R1, R6, instead of deleting
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId")]
+        [ProjectAction(ProjectTabs.Overview)]
         public async Task<IActionResult> Archive(Guid projectId, CancellationToken cancellationToken)
         {
             await _service.ArchiveAsync(projectId, cancellationToken);
-            TempData["Success"] = "The project is archived. It is kept with all its data and can be restored.";
-            return RedirectToAction(nameof(Details), new { id = projectId });
+            return Done("The project is archived. It is kept with all its data and can be restored.");
         }
 
         // POST /Projects/Restore: US-028 R4, R6
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId")]
+        [ProjectAction(ProjectTabs.Overview)]
         public async Task<IActionResult> Restore(Guid projectId, CancellationToken cancellationToken)
         {
             await _service.RestoreAsync(projectId, cancellationToken);
-            TempData["Success"] = "The project is restored.";
-            return RedirectToAction(nameof(Details), new { id = projectId });
+            return Done("The project is restored.");
         }
 
         // POST /Projects/SetAiSharing: US-130 R4
@@ -2147,7 +2141,7 @@ namespace ComplianceTracker.Web.Controllers
         // POST /Projects/ChangePhase: R2, R4. US-025 R1: releasing sends the support end date (and a reason when short).
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId")]
+        [ProjectAction(ProjectTabs.Overview)]
         public async Task<IActionResult> ChangePhase(
             Guid projectId, LifecyclePhase phase, DateOnly? supportEndsOn, string? supportReason,
             DateOnly? lastPlacedOnMarket, DateOnly? keepUntil, string? gateReason, CancellationToken cancellationToken)
@@ -2160,13 +2154,13 @@ namespace ComplianceTracker.Web.Controllers
                 TempData["ApprovalRequested"] = "End of support needs another member's approval. It waits under \"Waiting for approval\" below.";
             }
 
-            return RedirectToAction(nameof(Details), new { id = projectId });
+            return Done();
         }
 
         // POST /Projects/SetSupportPeriod: US-025 R2, R3, R5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId")]
+        [ProjectAction(ProjectTabs.Overview)]
         public async Task<IActionResult> SetSupportPeriod(
             Guid projectId, DateOnly? supportEndsOn, string? supportReason, CancellationToken cancellationToken)
         {
@@ -2176,7 +2170,7 @@ namespace ComplianceTracker.Web.Controllers
             }
 
             await _service.SetSupportPeriodAsync(projectId, endsOn, supportReason, cancellationToken);
-            return RedirectToAction(nameof(Details), new { id = projectId });
+            return Done();
         }
 
         // ---------------------------------------------------------- Frameworks (US-011)
@@ -2184,7 +2178,7 @@ namespace ComplianceTracker.Web.Controllers
         // POST /Projects/AddFramework: R2, R3. Without a version, the newest is used.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Frameworks)]
+        [ProjectAction(ProjectTabs.Frameworks)]
         public async Task<IActionResult> AddFramework(Guid projectId, Guid frameworkId, Guid? frameworkVersionId, string? back, CancellationToken cancellationToken)
         {
             await _service.AddFrameworkAsync(projectId, frameworkId, frameworkVersionId, cancellationToken);
@@ -2197,22 +2191,22 @@ namespace ComplianceTracker.Web.Controllers
         // POST /Projects/UseNewest: R6
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Frameworks)]
+        [ProjectAction(ProjectTabs.Frameworks)]
         // US-035 R5: with frameworkVersionId, the project moves to that (e.g. upcoming) version instead
         public async Task<IActionResult> UseNewest(Guid projectId, Guid frameworkId, Guid? frameworkVersionId, CancellationToken cancellationToken)
         {
             await _service.UseNewestVersionAsync(projectId, frameworkId, frameworkVersionId, cancellationToken);
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.Frameworks });
+            return Done();
         }
 
         // POST /Projects/RemoveFramework: R7
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [OnDomainError(nameof(Details), IdFrom = "projectId", Tab = ProjectTabs.Frameworks)]
+        [ProjectAction(ProjectTabs.Frameworks)]
         public async Task<IActionResult> RemoveFramework(Guid projectId, Guid frameworkId, CancellationToken cancellationToken)
         {
             await _service.RemoveFrameworkAsync(projectId, frameworkId, cancellationToken);
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = ProjectTabs.Frameworks });
+            return Done();
         }
     }
 }

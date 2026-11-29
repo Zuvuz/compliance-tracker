@@ -40,6 +40,7 @@ namespace ComplianceTracker.Web.Filters
     // - The action received a form (IFormModel): show the form again with the error and the typed values.
     // - The action has [OnDomainError]: go back to that page (Post/Redirect/Get). The error travels in TempData
     //   and DomainErrorFromTempDataFilter puts it into ModelState there, so the page's validation summary shows it.
+    //   (An action on a project page has [ProjectAction] instead: ProjectActionFilter, US-237.)
     // Any other DomainException is not handled here and becomes a normal error.
     public class DomainExceptionFilter : IAsyncActionFilter
     {
@@ -70,16 +71,6 @@ namespace ComplianceTracker.Web.Filters
             }
 
             controller.TempData[TempDataKey] = error.Message;
-
-            // US-228 R2: on a project page, the page the form came from, as after the action; the attribute is the fallback
-            if (controller is Controllers.ProjectsController && target.Action == nameof(Controllers.ProjectsController.Details) && target.Controller is null
-                && target.IdFrom is not null && context.ActionArguments.TryGetValue(target.IdFrom, out var projectId) && projectId is Guid project
-                && Models.ReturnAddress.From(context.HttpContext.Request) is { } address)
-            {
-                executed.Result = controller.RedirectToAction(target.Action, address.RouteValues(project));
-                executed.ExceptionHandled = true;
-                return;
-            }
 
             var routeValues = target.IdFrom is not null && context.ActionArguments.TryGetValue(target.IdFrom, out var id)
                 ? new
