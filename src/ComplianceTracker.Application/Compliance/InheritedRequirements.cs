@@ -37,13 +37,14 @@ namespace ComplianceTracker.Application.Compliance
         private readonly IEvidenceRepository _evidence;
         private readonly IRequirementScopeDecisionRepository _scopes;
         private readonly CurrentMember _member;
+        private readonly ProjectAccess _access;
         private readonly IActivityLogger _log;
         private readonly IUnitOfWork _unitOfWork;
         private readonly TimeProvider _clock;
 
         public InheritedRequirements(IProjectRepository projects, IFrameworkRepository frameworks, ComplianceQueries compliance,
             IRequirementApplicabilityRepository applicability, IEvidenceRepository evidence, IRequirementScopeDecisionRepository scopes,
-            CurrentMember member, IActivityLogger log, IUnitOfWork unitOfWork, TimeProvider clock)
+            CurrentMember member, ProjectAccess access, IActivityLogger log, IUnitOfWork unitOfWork, TimeProvider clock)
         {
             _projects = projects;
             _frameworks = frameworks;
@@ -52,6 +53,7 @@ namespace ComplianceTracker.Application.Compliance
             _evidence = evidence;
             _scopes = scopes;
             _member = member;
+            _access = access;
             _log = log;
             _unitOfWork = unitOfWork;
             _clock = clock;
@@ -171,8 +173,7 @@ namespace ComplianceTracker.Application.Compliance
         private async Task<(Domain.Organizations.Organization Organization, User User, Project Project)> ProductAsync(
             Guid projectId, Permission permission, CancellationToken cancellationToken)
         {
-            var (organization, user) = await _member.RequireAsync(permission, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken) ?? throw new DomainException("Project not found");
+            var (organization, user, project) = await _access.RequireAsync(projectId, permission, cancellationToken);
             if (project.IsOrganisationArea)
             {
                 throw new DomainException("The organisation's own requirements are changed on its own page");

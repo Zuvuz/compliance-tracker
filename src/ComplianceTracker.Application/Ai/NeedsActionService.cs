@@ -114,7 +114,7 @@ namespace ComplianceTracker.Application.Ai
         private readonly IRationaleWriter _writer;
         private readonly ComplianceService _compliance;
         private readonly AskTheAiService _askTheAi;
-        private readonly CurrentMember _member;
+        private readonly ProjectAccess _access;
         private readonly IActivityLogger _log;
         private readonly IUnitOfWork _unitOfWork;
         private readonly TimeProvider _clock;
@@ -131,7 +131,7 @@ namespace ComplianceTracker.Application.Ai
             IRationaleWriter writer,
             ComplianceService compliance,
             AskTheAiService askTheAi,
-            CurrentMember member,
+            ProjectAccess access,
             IActivityLogger log,
             IUnitOfWork unitOfWork,
             TimeProvider clock)
@@ -147,7 +147,7 @@ namespace ComplianceTracker.Application.Ai
             _writer = writer;
             _compliance = compliance;
             _askTheAi = askTheAi;
-            _member = member;
+            _access = access;
             _log = log;
             _unitOfWork = unitOfWork;
             _clock = clock;
@@ -158,13 +158,7 @@ namespace ComplianceTracker.Application.Ai
         // R8: throws a DomainException with the AI's message when the model is down; nothing is saved then.
         public async Task<(int NeedsAction, int DoesNotApply)> FindAsync(Guid projectId, Guid frameworkId, CancellationToken cancellationToken = default)
         {
-            var (organization, _) = await _member.RequireAsync(Permission.DecideCompliance, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken)
-                ?? throw new DomainException("Project not found");
-            if (project.IsClosed)
-            {
-                throw new DomainException("A project at end of support cannot be changed");
-            }
+            var (organization, _, project) = await _access.RequireOpenAsync(projectId, Permission.DecideCompliance, cancellationToken);
 
             if (project.Frameworks.All(f => f.FrameworkId != frameworkId))
             {
@@ -318,13 +312,7 @@ namespace ComplianceTracker.Application.Ai
             Guid projectId, Guid markId, CancellationToken cancellationToken)
         {
             // R7: only members who may decide compliance
-            var (organization, user) = await _member.RequireAsync(Permission.DecideCompliance, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken)
-                ?? throw new DomainException("Project not found");
-            if (project.IsClosed)
-            {
-                throw new DomainException("A project at end of support cannot be changed");
-            }
+            var (_, user, project) = await _access.RequireOpenAsync(projectId, Permission.DecideCompliance, cancellationToken);
 
             var mark = await _marks.GetAsync(project.Id, markId, cancellationToken)
                 ?? throw new DomainException("The mark was not found");

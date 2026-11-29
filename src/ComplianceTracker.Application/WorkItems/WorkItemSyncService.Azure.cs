@@ -18,9 +18,7 @@ namespace ComplianceTracker.Application.WorkItems
         public async Task LinkAzureDevOpsAsync(
             Guid projectId, string? organization, string? azureProject, string? areaPath, string? token, CancellationToken cancellationToken = default)
         {
-            var (memberOrganization, user) = await _member.RequireAsync(Permission.EditProjects, cancellationToken);
-            var project = await _projects.GetAsync(memberOrganization.Id, projectId, cancellationToken)
-                ?? throw new DomainException("Project not found");
+            var (_, user, project) = await _access.RequireAsync(projectId, Permission.EditProjects, cancellationToken);
             var cleanOrganization = AzureDevOpsLink.CleanOrganization(organization ?? "");
             var cleanProject = AzureDevOpsLink.CleanProject(azureProject ?? "");
 
@@ -52,9 +50,7 @@ namespace ComplianceTracker.Application.WorkItems
         // R3: removes the link and its token; the work items read before are kept
         public async Task UnlinkAzureDevOpsAsync(Guid projectId, CancellationToken cancellationToken = default)
         {
-            var (organization, _) = await _member.RequireAsync(Permission.EditProjects, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken)
-                ?? throw new DomainException("Project not found");
+            var (_, _, project) = await _access.RequireAsync(projectId, Permission.EditProjects, cancellationToken);
             if (project.UnlinkAzureDevOps())
             {
                 await _log.LogAsync(ActivityAction.AccessTokenChanged, project.Id, "Azure DevOps link and token removed", cancellationToken);

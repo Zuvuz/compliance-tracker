@@ -11,7 +11,7 @@
 @{
     var project = Model.Project;
     var otherPhases = Enum.GetValues<LifecyclePhase>().Where(p => p != project.Phase);
-    var canChangePhase = !project.IsClosed && await Permissions.CanAsync(Permission.EditProjects);
+    var canChangePhase = await Permissions.CanChangeAsync(project, Permission.EditProjects);
     var frameworks = Model.Compliance?.Frameworks ?? [];
     var openRisks = Model.AllRisks.Where(r => r.Status != RiskStatus.Closed).ToList();
 
@@ -378,7 +378,7 @@
                        Ids and classes used by the tests: #checklist (data-phase), .checklist-item (data-key, data-state),
                        .checklist-text, .checklist-source, .checklist-note, form.checklist-change (hidden key and change), #checklist-optional.
                        #52: inside the phase card, where the decision is made *@
-                    var canEditChecklist = canChangePhase && !project.IsClosed;
+                    var canEditChecklist = canChangePhase;
                 string? AutoFix(ChecklistCheck check) => check switch
                 {
                     ChecklistCheck.Scope => Url.Action("Edit", new { id = project.Id }),
@@ -705,7 +705,7 @@
         @* US-026: how each built-in regulation the project follows applies to it (R5), with a guide (R6) and the history (R4) *@
         @if (Model.Classifications.Count > 0)
         {
-            var canClassify = !project.IsClosed && await Permissions.CanAsync(Permission.DecideCompliance);
+            var canClassify = await Permissions.CanChangeAsync(project, Permission.DecideCompliance);
             <div class="card mb-3" id="classification">
                 <div class="card-body small">
                     <h2 class="h6 card-title">Classification</h2>

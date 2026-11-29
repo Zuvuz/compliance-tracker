@@ -146,7 +146,7 @@ else
                             <a class="badge text-bg-info text-decoration-none ai-suggestion-badge"
                                href="@Url.Action("Details", "Projects", new { id = project.Id, tab = ProjectTabs.Compliance, sub = FrameworkNames.Slug(first.Framework.Name), show = ComplianceFilters.HasSuggestions })">@pending.Count AI suggestion@(pending.Count == 1 ? "" : "s")</a>
                         }
-                        @if (!project.IsClosed && await Permissions.CanAsync(Permission.LinkWork))
+                        @if (await Permissions.CanChangeAsync(project, Permission.LinkWork))
                         {
                             @* US-036 R2: the next suggestions for this story *@
                             <form asp-controller="Projects" asp-action="ShowMoreSuggestions" method="post" class="show-more-suggestions">

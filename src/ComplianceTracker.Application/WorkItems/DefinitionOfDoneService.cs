@@ -177,18 +177,20 @@ namespace ComplianceTracker.Application.WorkItems
         private readonly IDefinitionOfDoneRepository _definitions;
         private readonly ComplianceQueries _compliance;
         private readonly CurrentMember _member;
+        private readonly ProjectAccess _access;
         private readonly IActivityLogger _log;
         private readonly IUnitOfWork _unitOfWork;
         private readonly TimeProvider _clock;
 
         public DefinitionOfDoneService(IProjectRepository projects, IWorkItemRepository workItems, IDefinitionOfDoneRepository definitions,
-            ComplianceQueries compliance, CurrentMember member, IActivityLogger log, IUnitOfWork unitOfWork, TimeProvider clock)
+            ComplianceQueries compliance, CurrentMember member, ProjectAccess access, IActivityLogger log, IUnitOfWork unitOfWork, TimeProvider clock)
         {
             _projects = projects;
             _workItems = workItems;
             _definitions = definitions;
             _compliance = compliance;
             _member = member;
+            _access = access;
             _log = log;
             _unitOfWork = unitOfWork;
             _clock = clock;
@@ -230,8 +232,7 @@ namespace ComplianceTracker.Application.WorkItems
         // R8: DecideCompliance; logged with the old and the new criteria
         public async Task ChangeAsync(Guid projectId, WorkItemType kind, IEnumerable<DoneCheck> checks, string? manual, CancellationToken cancellationToken = default)
         {
-            var (organization, user) = await _member.RequireAsync(Permission.DecideCompliance, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken) ?? throw new DomainException("Project not found");
+            var (organization, user, project) = await _access.RequireAsync(projectId, Permission.DecideCompliance, cancellationToken);
             var definition = await _definitions.GetAsync(project.Id, cancellationToken);
             var isNew = definition is null;
             definition ??= DefinitionOfDone.Default(project.Id);
@@ -307,8 +308,7 @@ namespace ComplianceTracker.Application.WorkItems
         private async Task<(Domain.Organizations.Organization Organization, User User, Project Project, WorkItem Item)> OpenAsync(
             Guid projectId, Guid workItemId, CancellationToken cancellationToken)
         {
-            var (organization, user) = await _member.RequireAsync(Permission.LinkWork, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken) ?? throw new DomainException("Project not found");
+            var (organization, user, project) = await _access.RequireAsync(projectId, Permission.LinkWork, cancellationToken);
             var item = (await _workItems.ListAsync(project.Id, cancellationToken)).FirstOrDefault(w => w.Id == workItemId)
                 ?? throw new DomainException("Work item not found");
             return (organization, user, project, item);

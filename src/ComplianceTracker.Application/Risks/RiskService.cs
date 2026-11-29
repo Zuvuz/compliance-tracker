@@ -46,7 +46,7 @@ namespace ComplianceTracker.Application.Risks
         private readonly IRiskRepository _risks;
         private readonly ComplianceQueries _compliance;
         private readonly IEvidenceRepository _evidence;
-        private readonly CurrentMember _member;
+        private readonly ProjectAccess _access;
         private readonly IActivityLogger _log;
         private readonly IUnitOfWork _unitOfWork;
         private readonly TimeProvider _clock;
@@ -57,7 +57,7 @@ namespace ComplianceTracker.Application.Risks
             IRiskRepository risks,
             ComplianceQueries compliance,
             IEvidenceRepository evidence,
-            CurrentMember member,
+            ProjectAccess access,
             IActivityLogger log,
             IUnitOfWork unitOfWork,
             TimeProvider clock,
@@ -68,7 +68,7 @@ namespace ComplianceTracker.Application.Risks
             _projects = projects;
             _risks = risks;
             _compliance = compliance;
-            _member = member;
+            _access = access;
             _log = log;
             _unitOfWork = unitOfWork;
             _clock = clock;
@@ -76,10 +76,10 @@ namespace ComplianceTracker.Application.Risks
 
         public async Task<Risk> AddAsync(Guid projectId, RiskInput input, CancellationToken cancellationToken = default)
         {
-            var (organization, userId, project) = await OpenProjectAsync(projectId, cancellationToken);
+            var (organization, user, project) = await _access.RequireOpenAsync(projectId, Permission.ManageRisks, cancellationToken);
             EnsureMember(organization, input.OwnerId);
 
-            var risk = Risk.Create(project.Id, input.Title, input.Description, input.Likelihood, input.Impact, input.OwnerId, input.Treatment, userId, Now);
+            var risk = Risk.Create(project.Id, input.Title, input.Description, input.Likelihood, input.Impact, input.OwnerId, input.Treatment, user.Id, Now);
             if (input.ResidualLikelihood is not null || input.ResidualImpact is not null)
             {
                 risk.Update(input.Title, input.Description, input.Likelihood, input.Impact, input.OwnerId, input.Treatment,
@@ -96,7 +96,7 @@ namespace ComplianceTracker.Application.Risks
         // US-092: expectedVersion is the version the form was opened with
         public async Task UpdateAsync(Guid projectId, Guid riskId, RiskInput input, CancellationToken cancellationToken = default, uint? expectedVersion = null)
         {
-            var (organization, _, project, risk) = await RiskAsync(projectId, riskId, cancellationToken);
+            var (organization, _, project, risk) = await RiskAsync(projectId, riskId, Permission.ManageRisks, cancellationToken);
             Concurrency.Ensure(risk.Version, expectedVersion);
             EnsureMember(organization, input.OwnerId);
 
@@ -113,7 +113,7 @@ namespace ComplianceTracker.Application.Risks
         // US-217 R2, R3: a member with one of the organisation's approver roles accepts it at once.
         public async Task<bool> AcceptAsync(Guid projectId, Guid riskId, string? reason, CancellationToken cancellationToken = default)
         {
-            var (organization, userId, project, risk) = await RiskAsync(projectId, riskId, cancellationToken, Permission.DecideCompliance);
+            var (organization, userId, project, risk) = await RiskAsync(projectId, riskId, Permission.DecideCompliance, cancellationToken);
             var user = organization.Users.First(u => u.Id == userId);
             if (risk.NeedsApprovalToAccept && !organization.IsRiskApprover(user.Role))
             {
@@ -174,10 +174,7 @@ namespace ComplianceTracker.Application.Risks
             var payload = ApprovalGate.Read<AcceptRiskPayload>(request);
             var project = await _projects.GetAsync(organization.Id, request.ProjectOf, cancellationToken)
                 ?? throw new DomainException("Project not found");
-            if (project.IsClosed)
-            {
-                throw new DomainException("A project at end of support cannot be changed");
-            }
+            project.EnsureOpen();
 
             var risk = await _risks.GetAsync(project.Id, payload.RiskId, cancellationToken)
                 ?? throw new DomainException("Risk not found");
@@ -188,7 +185,7 @@ namespace ComplianceTracker.Application.Risks
         // R7
         public async Task CloseAsync(Guid projectId, Guid riskId, string? reason, CancellationToken cancellationToken = default)
         {
-            var (organization, _, project, risk) = await RiskAsync(projectId, riskId, cancellationToken, Permission.DecideCompliance);
+            var (organization, _, project, risk) = await RiskAsync(projectId, riskId, Permission.DecideCompliance, cancellationToken);
             await LogChangeAsync(organization, project, risk, [risk.Close(reason, Now)], cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
         }
@@ -196,7 +193,7 @@ namespace ComplianceTracker.Application.Risks
         // US-176 R1, R2: a risk created by mistake; kept in the history, left out of the register and reports
         public async Task WithdrawAsync(Guid projectId, Guid riskId, string? reason, CancellationToken cancellationToken = default)
         {
-            var (_, _, project, risk) = await RiskAsync(projectId, riskId, cancellationToken);
+            var (_, _, project, risk) = await RiskAsync(projectId, riskId, Permission.ManageRisks, cancellationToken);
             risk.Withdraw(reason, Now);
             await _log.LogAsync(ActivityAction.RiskWithdrawn, project.Id, $"{risk.Title}: {risk.ClosedReason}", cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -205,7 +202,7 @@ namespace ComplianceTracker.Application.Risks
         // US-176 R1: accepted or closed by mistake; the same right as accepting and closing
         public async Task ReopenAsync(Guid projectId, Guid riskId, string? reason, CancellationToken cancellationToken = default)
         {
-            var (_, _, project, risk) = await RiskAsync(projectId, riskId, cancellationToken, Permission.DecideCompliance);
+            var (_, _, project, risk) = await RiskAsync(projectId, riskId, Permission.DecideCompliance, cancellationToken);
             var change = risk.Reopen(reason);
             await _log.LogAsync(ActivityAction.RiskReopened, project.Id, $"{risk.Title}: {change.OldValue} → open ({reason?.Trim()})", cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -214,7 +211,7 @@ namespace ComplianceTracker.Application.Risks
         // R6
         public async Task MarkReviewedAsync(Guid projectId, Guid riskId, CancellationToken cancellationToken = default)
         {
-            var (_, userId, project, risk) = await RiskAsync(projectId, riskId, cancellationToken);
+            var (_, userId, project, risk) = await RiskAsync(projectId, riskId, Permission.ManageRisks, cancellationToken);
             risk.MarkReviewed(userId, Now);
             await _log.LogAsync(ActivityAction.RiskReviewed, project.Id, risk.Title, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -223,7 +220,7 @@ namespace ComplianceTracker.Application.Risks
         // R5: a requirement of a framework version the project follows, or one of the project's user stories
         public async Task AddMeasureAsync(Guid projectId, Guid riskId, Guid? requirementId, Guid? workItemId, CancellationToken cancellationToken = default)
         {
-            var (organization, _, project, risk) = await RiskAsync(projectId, riskId, cancellationToken);
+            var (organization, _, project, risk) = await RiskAsync(projectId, riskId, Permission.ManageRisks, cancellationToken);
             var compliance = await _compliance.ForProjectAsync(project.Id, cancellationToken)
                 ?? throw new DomainException("Project not found");
 
@@ -247,7 +244,7 @@ namespace ComplianceTracker.Application.Risks
         // US-165 R1, R4: a person sets the residual risk after the measures; the old and new residual are logged
         public async Task SetResidualAsync(Guid projectId, Guid riskId, int likelihood, int impact, CancellationToken cancellationToken = default)
         {
-            var (_, _, project, risk) = await RiskAsync(projectId, riskId, cancellationToken);
+            var (_, _, project, risk) = await RiskAsync(projectId, riskId, Permission.ManageRisks, cancellationToken);
             if (risk.SetResidualRisk(likelihood, impact) is { } change)
             {
                 await _log.LogAsync(ActivityAction.RiskResidualSet, project.Id, $"{risk.Title}: {change}", cancellationToken);
@@ -258,7 +255,7 @@ namespace ComplianceTracker.Application.Risks
         // US-174: returns the measure's requirement or story, so it can be put back (Undo)
         public async Task<(Guid? RequirementId, Guid? WorkItemId)> RemoveMeasureAsync(Guid projectId, Guid riskId, Guid measureId, CancellationToken cancellationToken = default)
         {
-            var (organization, _, project, risk) = await RiskAsync(projectId, riskId, cancellationToken);
+            var (organization, _, project, risk) = await RiskAsync(projectId, riskId, Permission.ManageRisks, cancellationToken);
             var removed = risk.Measures.FirstOrDefault(m => m.Id == measureId);
             risk.RemoveMeasure(measureId);
             await LogChangeAsync(organization, project, risk, [new ProjectChange("Measure", "linked", "")], cancellationToken);
@@ -274,7 +271,7 @@ namespace ComplianceTracker.Application.Risks
             Guid projectId, Guid riskId, string title, Guid ownerId, DateOnly? dueOn, CancellationToken cancellationToken = default,
             Guid? measureId = null)
         {
-            var (organization, userId, project, risk) = await RiskAsync(projectId, riskId, cancellationToken);
+            var (organization, userId, project, risk) = await RiskAsync(projectId, riskId, Permission.ManageRisks, cancellationToken);
             EnsureMember(organization, ownerId);
 
             var action = risk.AddAction(title, ownerId, dueOn, userId, Now, measureId);
@@ -288,7 +285,7 @@ namespace ComplianceTracker.Application.Risks
         // US-202 R3: an action moves under another of the risk's measures, or to "Other actions" (null)
         public async Task MoveActionAsync(Guid projectId, Guid riskId, Guid actionId, Guid? measureId, CancellationToken cancellationToken = default)
         {
-            var (_, _, project, risk) = await RiskAsync(projectId, riskId, cancellationToken);
+            var (_, _, project, risk) = await RiskAsync(projectId, riskId, Permission.ManageRisks, cancellationToken);
             var action = risk.MoveAction(actionId, measureId);
             await _log.LogAsync(ActivityAction.RiskUpdated, project.Id,
                 $"{risk.Title}: Action moved: {action.Title} → {(measureId is null ? "Other actions" : "another measure")}", cancellationToken);
@@ -299,7 +296,7 @@ namespace ComplianceTracker.Application.Risks
         public async Task LinkActionAsync(
             Guid projectId, Guid riskId, Guid actionId, Guid? workItemId, Guid? evidenceId, CancellationToken cancellationToken = default)
         {
-            var (_, _, project, risk) = await RiskAsync(projectId, riskId, cancellationToken);
+            var (_, _, project, risk) = await RiskAsync(projectId, riskId, Permission.ManageRisks, cancellationToken);
             string name;
             if (workItemId is { } wid)
             {
@@ -322,7 +319,7 @@ namespace ComplianceTracker.Application.Risks
         // US-176 R1: an action added by mistake
         public async Task RemoveActionAsync(Guid projectId, Guid riskId, Guid actionId, CancellationToken cancellationToken = default)
         {
-            var (_, _, project, risk) = await RiskAsync(projectId, riskId, cancellationToken);
+            var (_, _, project, risk) = await RiskAsync(projectId, riskId, Permission.ManageRisks, cancellationToken);
             var action = risk.RemoveAction(actionId);
             await _log.LogAsync(ActivityAction.RiskActionRemoved, project.Id, $"{risk.Title}: {action.Title}", cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -331,7 +328,7 @@ namespace ComplianceTracker.Application.Risks
         // US-176 R1: a story or evidence linked to an action by mistake
         public async Task UnlinkActionAsync(Guid projectId, Guid riskId, Guid actionId, Guid linkId, CancellationToken cancellationToken = default)
         {
-            var (_, _, project, risk) = await RiskAsync(projectId, riskId, cancellationToken);
+            var (_, _, project, risk) = await RiskAsync(projectId, riskId, Permission.ManageRisks, cancellationToken);
             var action = risk.Action(actionId);
             risk.UnlinkAction(actionId, linkId);
             await _log.LogAsync(ActivityAction.RiskActionUnlinked, project.Id, $"{risk.Title}: {action.Title}", cancellationToken);
@@ -341,7 +338,7 @@ namespace ComplianceTracker.Application.Risks
         // R3: done only when a linked work item is closed, or a linked evidence is still there
         public async Task CompleteActionAsync(Guid projectId, Guid riskId, Guid actionId, CancellationToken cancellationToken = default)
         {
-            var (_, userId, project, risk) = await RiskAsync(projectId, riskId, cancellationToken);
+            var (_, userId, project, risk) = await RiskAsync(projectId, riskId, Permission.ManageRisks, cancellationToken);
             var action = risk.Action(actionId);
 
             var closed = action.Links.Any(l => l.WorkItemId is not null)
@@ -388,29 +385,14 @@ namespace ComplianceTracker.Application.Risks
             }
         }
 
-        // The member's own project; US-024 R4 (R10): nothing changes at end of support
-        private async Task<(Organization Organization, Guid UserId, Project Project)> OpenProjectAsync(
-            Guid projectId, CancellationToken cancellationToken, Permission permission = Permission.ManageRisks)
-        {
-            var (organization, user) = await _member.RequireAsync(permission, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken)
-                ?? throw new DomainException("Project not found");
-
-            if (project.IsClosed)
-            {
-                throw new DomainException("A project at end of support cannot be changed");
-            }
-
-            return (organization, user.Id, project);
-        }
-
+        // The member's own project and one of its risks; US-024 R4 (R10): nothing changes at end of support
         private async Task<(Organization Organization, Guid UserId, Project Project, Risk Risk)> RiskAsync(
-            Guid projectId, Guid riskId, CancellationToken cancellationToken, Permission permission = Permission.ManageRisks)
+            Guid projectId, Guid riskId, Permission permission, CancellationToken cancellationToken)
         {
-            var (organization, userId, project) = await OpenProjectAsync(projectId, cancellationToken, permission);
+            var (organization, user, project) = await _access.RequireOpenAsync(projectId, permission, cancellationToken);
             var risk = await _risks.GetAsync(project.Id, riskId, cancellationToken)
                 ?? throw new DomainException("Risk not found");
-            return (organization, userId, project, risk);
+            return (organization, user.Id, project, risk);
         }
 
         private DateTime Now => _clock.GetUtcNow().UtcDateTime;

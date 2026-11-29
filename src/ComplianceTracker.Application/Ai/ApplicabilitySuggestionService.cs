@@ -64,7 +64,7 @@ namespace ComplianceTracker.Application.Ai
         // A small model on a laptop takes seconds per answer, so one press checks this many requirements
         public const int PerRun = 20;
 
-        private readonly IProjectRepository _projects;
+        private readonly ProjectAccess _access;
         private readonly IFrameworkRepository _frameworks;
         private readonly IRequirementLinkRepository _links;
         private readonly IRequirementApplicabilityRepository _applicability;
@@ -72,13 +72,12 @@ namespace ComplianceTracker.Application.Ai
         private readonly IRiskRepository _risks;
         private readonly AiContextBuilder _context;
         private readonly IRationaleWriter _writer;
-        private readonly CurrentMember _member;
         private readonly IActivityLogger _log;
         private readonly IUnitOfWork _unitOfWork;
         private readonly TimeProvider _clock;
 
         public ApplicabilitySuggestionService(
-            IProjectRepository projects,
+            ProjectAccess access,
             IFrameworkRepository frameworks,
             IRequirementLinkRepository links,
             IRequirementApplicabilityRepository applicability,
@@ -86,12 +85,11 @@ namespace ComplianceTracker.Application.Ai
             IRiskRepository risks,
             AiContextBuilder context,
             IRationaleWriter writer,
-            CurrentMember member,
             IActivityLogger log,
             IUnitOfWork unitOfWork,
             TimeProvider clock)
         {
-            _projects = projects;
+            _access = access;
             _frameworks = frameworks;
             _links = links;
             _applicability = applicability;
@@ -99,7 +97,6 @@ namespace ComplianceTracker.Application.Ai
             _risks = risks;
             _context = context;
             _writer = writer;
-            _member = member;
             _log = log;
             _unitOfWork = unitOfWork;
             _clock = clock;
@@ -109,13 +106,7 @@ namespace ComplianceTracker.Application.Ai
         // risk (R7). Returns how many suggestions were made. Throws AiUnavailableException when the model is down (R10).
         public async Task<int> SuggestAsync(Guid projectId, Guid frameworkId, CancellationToken cancellationToken = default)
         {
-            var (organization, _) = await _member.RequireAsync(Permission.DecideCompliance, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken)
-                ?? throw new DomainException("Project not found");
-            if (project.IsClosed)
-            {
-                throw new DomainException("A project at end of support cannot be changed");
-            }
+            var (organization, _, project) = await _access.RequireOpenAsync(projectId, Permission.DecideCompliance, cancellationToken);
 
             var used = project.Frameworks.FirstOrDefault(f => f.FrameworkId == frameworkId)
                 ?? throw new DomainException("The project does not follow this framework");
@@ -196,13 +187,7 @@ namespace ComplianceTracker.Application.Ai
         private async Task<(Domain.Projects.Project Project, User User, ApplicabilitySuggestion Suggestion)> PendingAsync(
             Guid projectId, Guid suggestionId, CancellationToken cancellationToken)
         {
-            var (organization, user) = await _member.RequireAsync(Permission.DecideCompliance, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken)
-                ?? throw new DomainException("Project not found");
-            if (project.IsClosed)
-            {
-                throw new DomainException("A project at end of support cannot be changed");
-            }
+            var (_, user, project) = await _access.RequireOpenAsync(projectId, Permission.DecideCompliance, cancellationToken);
 
             var suggestion = await _suggestions.GetAsync(project.Id, suggestionId, cancellationToken)
                 ?? throw new DomainException("Suggestion not found");

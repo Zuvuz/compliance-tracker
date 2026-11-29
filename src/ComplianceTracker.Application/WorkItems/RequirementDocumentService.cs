@@ -50,12 +50,11 @@ namespace ComplianceTracker.Application.WorkItems
     // Requirements are matched on their ID against the specification's earlier versions (R5); nothing is deleted.
     public class RequirementDocumentService
     {
-        private readonly IProjectRepository _projects;
+        private readonly ProjectAccess _access;
         private readonly IWorkItemRepository _workItems;
         private readonly IRequirementDocumentRepository _documents;
         private readonly IRequirementDocumentReaderFactory _readers;
         private readonly IWorkItemNotifier _notifier;
-        private readonly CurrentMember _member;
         private readonly IActivityLogger _log;
         private readonly IUnitOfWork _unitOfWork;
         private readonly TimeProvider _clock;
@@ -64,12 +63,11 @@ namespace ComplianceTracker.Application.WorkItems
         private readonly Ai.StoryDraftLinker _drafts; // US-108 R7
 
         public RequirementDocumentService(
-            IProjectRepository projects,
+            ProjectAccess access,
             IWorkItemRepository workItems,
             IRequirementDocumentRepository documents,
             IRequirementDocumentReaderFactory readers,
             IWorkItemNotifier notifier,
-            CurrentMember member,
             IActivityLogger log,
             IUnitOfWork unitOfWork,
             TimeProvider clock,
@@ -78,12 +76,11 @@ namespace ComplianceTracker.Application.WorkItems
         {
             _drafts = drafts;
             _reports = reports;
-            _projects = projects;
+            _access = access;
             _workItems = workItems;
             _documents = documents;
             _readers = readers;
             _notifier = notifier;
-            _member = member;
             _log = log;
             _unitOfWork = unitOfWork;
             _clock = clock;
@@ -96,13 +93,7 @@ namespace ComplianceTracker.Application.WorkItems
             Guid projectId, string fileName, byte[] content, Guid? documentId, string? idPattern = null,
             DocumentKind kind = DocumentKind.RequirementSpecification, CancellationToken cancellationToken = default)
         {
-            var (organization, user) = await _member.RequireAsync(Permission.EditProjects, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken)
-                ?? throw new DomainException("Project not found");
-            if (project.IsClosed)
-            {
-                throw new DomainException("A project at end of support cannot be changed");
-            }
+            var (organization, user, project) = await _access.RequireOpenAsync(projectId, Permission.EditProjects, cancellationToken);
 
             // R1: size, type and content
             var file = RequirementFile.Create(fileName, content);
@@ -212,12 +203,7 @@ namespace ComplianceTracker.Application.WorkItems
         // by a member who may upload it, while no locked report used it. The stories only it brought are marked removed.
         public async Task WithdrawVersionAsync(Guid projectId, Guid versionId, string? reason, CancellationToken cancellationToken = default)
         {
-            var (organization, user) = await _member.RequireAsync(Permission.EditProjects, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken) ?? throw new DomainException("Project not found");
-            if (project.IsClosed)
-            {
-                throw new DomainException("A project at end of support cannot be changed");
-            }
+            var (organization, user, project) = await _access.RequireOpenAsync(projectId, Permission.EditProjects, cancellationToken);
 
             var document = (await _documents.ListAsync(project.Id, cancellationToken)).FirstOrDefault(d => d.Versions.Any(v => v.Id == versionId))
                 ?? throw new DomainException("Version not found");

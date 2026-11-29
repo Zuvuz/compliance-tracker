@@ -71,17 +71,19 @@ namespace ComplianceTracker.Application.Audits
         private readonly IAuditRepository _audits;
         private readonly Compliance.IEvidenceRepository _evidence;
         private readonly CurrentMember _member;
+        private readonly ProjectAccess _access;
         private readonly IActivityLogger _log;
         private readonly IUnitOfWork _unitOfWork;
         private readonly TimeProvider _clock;
 
-        public AuditService(IProjectRepository projects, IAuditRepository audits, Compliance.IEvidenceRepository evidence, CurrentMember member,
+        public AuditService(IProjectRepository projects, IAuditRepository audits, Compliance.IEvidenceRepository evidence, CurrentMember member, ProjectAccess access,
             IActivityLogger log, IUnitOfWork unitOfWork, TimeProvider clock)
         {
             _projects = projects;
             _audits = audits;
             _evidence = evidence;
             _member = member;
+            _access = access;
             _log = log;
             _unitOfWork = unitOfWork;
             _clock = clock;
@@ -90,8 +92,7 @@ namespace ComplianceTracker.Application.Audits
         // R1–R5: a compliance decision (DecideCompliance); the audit is never changed afterwards
         public async Task<Audit> RecordAsync(Guid projectId, AuditInput input, string? reportFileName, byte[] reportContent, CancellationToken cancellationToken = default)
         {
-            var (organization, user) = await _member.RequireAsync(Permission.DecideCompliance, cancellationToken);
-            var project = await OpenAsync(organization.Id, projectId, cancellationToken);
+            var (organization, user, project) = await _access.RequireOpenAsync(projectId, Permission.DecideCompliance, cancellationToken);
             if (reportContent.Length == 0)
             {
                 throw new DomainException("Attach the auditor's report");
@@ -133,8 +134,7 @@ namespace ComplianceTracker.Application.Audits
         // R2: closed once with a reason; evidence of the project may show it is fixed
         public async Task CloseFindingAsync(Guid projectId, Guid findingId, string? reason, Guid? evidenceId, CancellationToken cancellationToken = default)
         {
-            var (organization, user) = await _member.RequireAsync(Permission.LinkWork, cancellationToken);
-            var project = await OpenAsync(organization.Id, projectId, cancellationToken);
+            var (_, user, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
             var finding = (await _audits.ListAsync([project.Id], cancellationToken)).SelectMany(a => a.Findings).FirstOrDefault(f => f.Id == findingId)
                 ?? throw new DomainException("Finding not found");
             if (evidenceId is { } id && await _evidence.GetAsync(project.Id, id, cancellationToken) is null)
@@ -182,18 +182,6 @@ namespace ComplianceTracker.Application.Audits
                + (audit.HasCertificate ? $"; certificate {audit.CertificateNumber} to {audit.CertificateValidTo:dd-MM-yyyy}" : "")
                + (audit.Findings.Count > 0 ? $"; {audit.Findings.Count} {(audit.Findings.Count == 1 ? "finding" : "findings")}" : "")
                + (audit.CorrectsAuditId is not null ? "; corrects an earlier record" : "");
-
-        private async Task<Project> OpenAsync(Guid organizationId, Guid projectId, CancellationToken cancellationToken)
-        {
-            var project = await _projects.GetAsync(organizationId, projectId, cancellationToken)
-                ?? throw new DomainException("Project not found");
-            if (project.IsClosed)
-            {
-                throw new DomainException("A project at end of support cannot be changed");
-            }
-
-            return project;
-        }
 
         private DateTime Now => _clock.GetUtcNow().UtcDateTime;
     }

@@ -25,6 +25,7 @@ namespace ComplianceTracker.Application
 
             // Scoped = one instance per HTTP request, sharing the request's DbContext through the repositories
             services.AddScoped<CurrentMember>();
+            services.AddScoped<ProjectAccess>(); // US-236
             services.AddScoped<IActivityLogger, ActivityLogger>();
 
             // Use cases (change data)

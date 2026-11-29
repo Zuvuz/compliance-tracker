@@ -208,12 +208,13 @@ namespace ComplianceTracker.Application.Risks
         private readonly IScanRepository _scans;
         private readonly IAiModels _models;
         private readonly CurrentMember _member;
+        private readonly ProjectAccess _access;
         private readonly IActivityLogger _log;
         private readonly IUnitOfWork _unitOfWork;
         private readonly TimeProvider _clock;
 
         public RiskDraftService(IProjectRepository projects, IRiskRepository risks, IRiskDraftRepository drafts, ClassificationService classifications,
-            ComplianceQueries compliance, ISecurityEventRepository events, IScanRepository scans, IAiModels models, CurrentMember member,
+            ComplianceQueries compliance, ISecurityEventRepository events, IScanRepository scans, IAiModels models, CurrentMember member, ProjectAccess access,
             IActivityLogger log, IUnitOfWork unitOfWork, TimeProvider clock)
         {
             _projects = projects;
@@ -225,6 +226,7 @@ namespace ComplianceTracker.Application.Risks
             _scans = scans;
             _models = models;
             _member = member;
+            _access = access;
             _log = log;
             _unitOfWork = unitOfWork;
             _clock = clock;
@@ -233,12 +235,7 @@ namespace ComplianceTracker.Application.Risks
         // R1–R3, R5, R6: reads the project, asks the agent, and keeps the drafts no risk or discarded draft covers yet
         public async Task<RiskDraftRun> DraftAsync(Guid projectId, CancellationToken cancellationToken = default)
         {
-            var (organization, _) = await _member.RequireAsync(Permission.ManageRisks, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken) ?? throw new DomainException("Project not found");
-            if (project.IsClosed)
-            {
-                throw new DomainException("A project at end of support cannot be changed");
-            }
+            var (organization, _, project) = await _access.RequireOpenAsync(projectId, Permission.ManageRisks, cancellationToken);
 
             var risks = await _risks.ListAsync(project.Id, cancellationToken);
             var drafts = await _drafts.ListAsync(project.Id, cancellationToken);
@@ -380,8 +377,7 @@ namespace ComplianceTracker.Application.Risks
         private async Task<(Domain.Organizations.Organization Organization, User User, RiskDraft Draft)> DraftAsync(
             Guid projectId, Guid draftId, CancellationToken cancellationToken)
         {
-            var (organization, user) = await _member.RequireAsync(Permission.ManageRisks, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken) ?? throw new DomainException("Project not found");
+            var (organization, user, project) = await _access.RequireAsync(projectId, Permission.ManageRisks, cancellationToken);
             var draft = (await _drafts.ListAsync(project.Id, cancellationToken)).FirstOrDefault(d => d.Id == draftId)
                 ?? throw new DomainException("Draft not found");
             return (organization, user, draft);

@@ -8,13 +8,19 @@ namespace ComplianceTracker.Web.Security
     public class PermissionView
     {
         private readonly CurrentMember _member;
+        private readonly ProjectAccess _access;
 
-        public PermissionView(CurrentMember member)
+        public PermissionView(CurrentMember member, ProjectAccess access)
         {
             _member = member;
+            _access = access;
         }
 
         public Task<bool> CanAsync(Permission permission) => _member.CanAsync(permission);
+
+        // US-236 R6: whether the member may change this project with this permission; the same rule as the use cases
+        // (ProjectAccess), so a closed project shows no buttons
+        public Task<bool> CanChangeAsync(Domain.Projects.Project project, Permission permission) => _access.CanChangeAsync(project, permission);
 
         // US-184: the day the organisation's data is deleted, when it is being closed
         public async Task<DateOnly?> ClosesOnAsync() => (await _member.FindOrganizationAsync())?.ClosesOn;

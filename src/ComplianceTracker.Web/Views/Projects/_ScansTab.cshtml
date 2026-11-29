@@ -16,8 +16,8 @@
 @{
     var project = Model.Project;
     var scans = Model.Scans;
-    var canChange = !project.IsClosed && await Permissions.CanAsync(Permission.LinkWork);
-    var canManageTokens = !project.IsClosed && await Permissions.CanAsync(Permission.EditProjects); // US-122
+    var canChange = await Permissions.CanChangeAsync(project, Permission.LinkWork);
+    var canManageTokens = await Permissions.CanChangeAsync(project, Permission.EditProjects); // US-122
     string Badge(FindingSeverity severity) => severity switch
     {
         FindingSeverity.Critical => "text-bg-dark",

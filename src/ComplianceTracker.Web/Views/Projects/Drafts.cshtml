@@ -8,7 +8,7 @@
 @{
     var project = Model.Project;
     ViewData["Title"] = $"Drafts – {project.Name}";
-    var canChange = !project.IsClosed && await Permissions.CanAsync(Permission.LinkWork);
+    var canChange = await Permissions.CanChangeAsync(project, Permission.LinkWork);
 }
 
 <p class="mb-1"><a asp-action="Details" asp-route-id="@project.Id" asp-route-tab="@ProjectTabs.Compliance">← @project.Name: Compliance</a></p>

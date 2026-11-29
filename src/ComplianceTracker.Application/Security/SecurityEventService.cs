@@ -38,6 +38,7 @@ namespace ComplianceTracker.Application.Security
         private readonly IProjectRepository _projects;
         private readonly ISecurityEventRepository _events;
         private readonly CurrentMember _member;
+        private readonly ProjectAccess _access;
         private readonly IActivityLogger _log;
         private readonly IUnitOfWork _unitOfWork;
         private readonly TimeProvider _clock;
@@ -46,7 +47,7 @@ namespace ComplianceTracker.Application.Security
         private readonly ISecurityEventSuggestionRepository _suggestions;
 
         public SecurityEventService(
-            IProjectRepository projects, ISecurityEventRepository events, CurrentMember member, IActivityLogger log,
+            IProjectRepository projects, ISecurityEventRepository events, CurrentMember member, ProjectAccess access, IActivityLogger log,
             IUnitOfWork unitOfWork, TimeProvider clock, ApprovalGate approvals, ISecurityEventSuggestionRepository suggestions)
         {
             _approvals = approvals;
@@ -54,6 +55,7 @@ namespace ComplianceTracker.Application.Security
             _projects = projects;
             _events = events;
             _member = member;
+            _access = access;
             _log = log;
             _unitOfWork = unitOfWork;
             _clock = clock;
@@ -64,7 +66,7 @@ namespace ComplianceTracker.Application.Security
             Guid projectId, SecurityEventKind kind, string title, string? description, DateTime awareAtUtc,
             CancellationToken cancellationToken = default)
         {
-            var (user, project) = await OpenProjectAsync(projectId, cancellationToken);
+            var (_, user, project) = await _access.RequireOpenAsync(projectId, Permission.ManageRisks, cancellationToken);
             if (IsNotReportable(kind))
             {
                 await RequestNotReportableAsync(user, project, new NotReportableEventPayload(kind, title, description, awareAtUtc, null), cancellationToken);
@@ -134,10 +136,7 @@ namespace ComplianceTracker.Application.Security
             var payload = ApprovalGate.Read<NotReportableEventPayload>(request);
             var project = await _projects.GetAsync(organization.Id, request.ProjectOf, cancellationToken)
                 ?? throw new DomainException("Project not found");
-            if (project.IsClosed)
-            {
-                throw new DomainException("A project at end of support cannot be changed");
-            }
+            project.EnsureOpen();
 
             var recorded = await AddAsync(project, payload.Kind, payload.Title, payload.Description, payload.AwareAt, requester, approver, cancellationToken);
             if (payload.SuggestionId is { } suggestionId
@@ -156,7 +155,7 @@ namespace ComplianceTracker.Application.Security
             Guid projectId, Guid eventId, SecurityReportKind report, DateTime sentAtUtc, string? reference,
             CancellationToken cancellationToken = default)
         {
-            var (_, project) = await OpenProjectAsync(projectId, cancellationToken);
+            var (_, _, project) = await _access.RequireOpenAsync(projectId, Permission.ManageRisks, cancellationToken);
             var securityEvent = await RequireAsync(project, eventId, cancellationToken);
 
             securityEvent.MarkSent(report, sentAtUtc, reference, Now);
@@ -168,7 +167,7 @@ namespace ComplianceTracker.Application.Security
 
         public async Task MarkFixAvailableAsync(Guid projectId, Guid eventId, DateTime atUtc, CancellationToken cancellationToken = default)
         {
-            var (_, project) = await OpenProjectAsync(projectId, cancellationToken);
+            var (_, _, project) = await _access.RequireOpenAsync(projectId, Permission.ManageRisks, cancellationToken);
             var securityEvent = await RequireAsync(project, eventId, cancellationToken);
 
             securityEvent.MarkFixAvailable(atUtc, Now);
@@ -178,7 +177,7 @@ namespace ComplianceTracker.Application.Security
 
         public async Task CloseAsync(Guid projectId, Guid eventId, string? reason = null, CancellationToken cancellationToken = default)
         {
-            var (user, project) = await OpenProjectAsync(projectId, cancellationToken);
+            var (_, user, project) = await _access.RequireOpenAsync(projectId, Permission.ManageRisks, cancellationToken);
             var securityEvent = await RequireAsync(project, eventId, cancellationToken);
 
             securityEvent.Close(user.Id, Now, reason);
@@ -190,7 +189,7 @@ namespace ComplianceTracker.Application.Security
         // US-176 R1, R4: recorded by mistake; kept for the timeline, not possible once a report was sent
         public async Task MarkRecordedInErrorAsync(Guid projectId, Guid eventId, string? reason, CancellationToken cancellationToken = default)
         {
-            var (user, project) = await OpenProjectAsync(projectId, cancellationToken);
+            var (_, user, project) = await _access.RequireOpenAsync(projectId, Permission.ManageRisks, cancellationToken);
             var securityEvent = await RequireAsync(project, eventId, cancellationToken);
             securityEvent.MarkRecordedInError(reason, user.Id, Now);
             await _log.LogAsync(ActivityAction.SecurityEventRecordedInError, project.Id, $"{securityEvent.Title}: {securityEvent.ClosedReason}", cancellationToken);
@@ -200,7 +199,7 @@ namespace ComplianceTracker.Application.Security
         // US-127: a vulnerability that is not exploited is disclosed after its fix
         public async Task MarkDisclosedAsync(Guid projectId, Guid eventId, DateTime atUtc, CancellationToken cancellationToken = default)
         {
-            var (_, project) = await OpenProjectAsync(projectId, cancellationToken);
+            var (_, _, project) = await _access.RequireOpenAsync(projectId, Permission.ManageRisks, cancellationToken);
             var securityEvent = await RequireAsync(project, eventId, cancellationToken);
 
             securityEvent.MarkDisclosed(atUtc, Now);
@@ -211,7 +210,7 @@ namespace ComplianceTracker.Application.Security
         // US-127 R2–R4: from now the reports and deadlines apply, from the time it became reportable
         public async Task UpgradeAsync(Guid projectId, Guid eventId, DateTime reportableAtUtc, string? reason, CancellationToken cancellationToken = default)
         {
-            var (user, project) = await OpenProjectAsync(projectId, cancellationToken);
+            var (_, user, project) = await _access.RequireOpenAsync(projectId, Permission.ManageRisks, cancellationToken);
             var securityEvent = await RequireAsync(project, eventId, cancellationToken);
 
             securityEvent.Upgrade(reportableAtUtc, reason, user.Id, Now);
@@ -222,19 +221,6 @@ namespace ComplianceTracker.Application.Security
 
         private async Task<SecurityEvent> RequireAsync(Project project, Guid eventId, CancellationToken cancellationToken)
             => await _events.GetAsync(project.Id, eventId, cancellationToken) ?? throw new DomainException("Security event not found");
-
-        private async Task<(User User, Project Project)> OpenProjectAsync(Guid projectId, CancellationToken cancellationToken)
-        {
-            var (organization, user) = await _member.RequireAsync(Permission.ManageRisks, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken)
-                ?? throw new DomainException("Project not found");
-            if (project.IsClosed)
-            {
-                throw new DomainException("A project at end of support cannot be changed");
-            }
-
-            return (user, project);
-        }
 
         private DateTime Now => _clock.GetUtcNow().UtcDateTime;
     }

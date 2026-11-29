@@ -184,10 +184,7 @@ namespace ComplianceTracker.Application.Reports
         {
             var (_, _) = await _member.RequireAsync(Permission.DecideCompliance, cancellationToken);
             var input = await _files.ManagementInputAsync(projectId, cancellationToken) ?? throw new DomainException("Project not found");
-            if (input.Project.IsClosed)
-            {
-                throw new DomainException("A project at end of support cannot be changed");
-            }
+            input.Project.EnsureOpen();
 
             if (input.Frameworks.Count == 0)
             {
@@ -243,10 +240,7 @@ namespace ComplianceTracker.Application.Reports
         {
             var (_, user) = await _member.RequireAsync(Permission.DecideCompliance, cancellationToken);
             var input = await _files.ManagementInputAsync(projectId, cancellationToken) ?? throw new DomainException("Project not found");
-            if (input.Project.IsClosed)
-            {
-                throw new DomainException("A project at end of support cannot be changed");
-            }
+            input.Project.EnsureOpen();
 
             var text = (await _texts.ListAsync(projectId, cancellationToken)).FirstOrDefault(t => t.Id == textId)
                        ?? throw new DomainException("Text not found");

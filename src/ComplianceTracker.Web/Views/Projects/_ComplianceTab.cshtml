@@ -32,8 +32,9 @@
     var all = Model.ShowsAll;
     var active = all ? null : Model.ActiveCompliance;
     var activeSlug = all ? ComplianceFilters.AllSub : active is null ? null : FrameworkNames.Slug(active.Framework.Name);
-    var canLink = await Permissions.CanAsync(Permission.LinkWork);
-    var canDecide = await Permissions.CanAsync(Permission.DecideCompliance);
+    // US-236 R6: false on a closed project, like the use cases
+    var canLink = await Permissions.CanChangeAsync(project, Permission.LinkWork);
+    var canDecide = await Permissions.CanChangeAsync(project, Permission.DecideCompliance);
     var filter = Model.ComplianceFilter;
     var showFilter = filter == ComplianceFilters.All ? null : filter;
     string NameOf(Guid userId) => Model.Organization.Users.FirstOrDefault(u => u.Id == userId)?.Name ?? "Unknown";
@@ -236,7 +237,7 @@
         @* US-052, US-120: the traceability matrix is downloaded on the Reports tab (#52) *@
 
         @{
-            var aiActions = !all && !project.IsClosed && active!.NotCovered > 0 && (canLink || canDecide);
+            var aiActions = !all && active!.NotCovered > 0 && (canLink || canDecide);
         }
         @if (aiActions)
         {
@@ -244,7 +245,7 @@
             <details class="ai-menu" id="ask-ai-menu">
                 <summary class="btn btn-sm btn-outline-info">Ask the AI…</summary>
                 <div class="d-flex flex-column gap-2 border rounded p-2 mt-1">
-            @if (!all && !project.IsClosed && canLink && openStories.Count > 0 && active!.NotCovered > 0)
+            @if (!all && canLink && openStories.Count > 0 && active!.NotCovered > 0)
             {
                 @* US-044 R3: only this framework's not-covered, applicable requirements *@
                 <form asp-action="SuggestForNotCovered" method="post" id="suggest-not-covered" data-busy="Working… this can take a minute">
@@ -254,7 +255,7 @@
                     <button type="submit" class="btn btn-sm btn-link text-start p-0" title="The local AI suggests user stories for each requirement that is not covered. You approve or reject each suggestion.">Suggest stories for requirements without one</button>
                 </form>
             }
-            @if (!all && !project.IsClosed && canLink && active!.NotCovered > 0)
+            @if (!all && canLink && active!.NotCovered > 0)
             {
                 @* US-108 R1, R2: drafts of the work for this regulation's gaps, in the project's form; with several forms a person chooses *@
                 var draftForms = ComplianceTracker.Application.Ai.DraftForms.Of(project.RequirementMethods);
@@ -274,7 +275,7 @@
                     <button type="submit" class="btn btn-sm btn-link text-start p-0" title="The local AI drafts what the team could build to cover the requirements that have no story yet, fitted to the product's purpose. Nothing becomes work until you create it.">Draft for the gaps</button>
                 </form>
             }
-            @if (!all && !project.IsClosed && canDecide && active!.NotCovered > 0)
+            @if (!all && canDecide && active!.NotCovered > 0)
             {
                 @* US-155 R1, R2: the AI marks what applies and has no work yet; a person decides on each mark *@
                 <form asp-action="FindNeedsAction" method="post" id="find-needs-action" data-busy="Working… this can take a minute">
@@ -284,7 +285,7 @@
                     <button type="submit" class="btn btn-sm btn-link text-start p-0" title="The local AI checks the requirements that are not covered against the product's description, purpose, scope, classification and risks, and marks the ones that apply and still need work.">Find requirements that need action</button>
                 </form>
             }
-            @if (!all && !project.IsClosed && canDecide && active!.NotCovered > 0)
+            @if (!all && canDecide && active!.NotCovered > 0)
             {
                 @* US-060 R6: the AI only suggests; a person accepts or rejects each one *@
                 <form asp-action="SuggestNotApplicable" method="post" id="suggest-not-applicable" data-busy="Working… this can take a minute">
@@ -406,7 +407,7 @@
             {
                 <span class="d-inline-flex align-items-center gap-1 ms-2 unused-framework" data-framework="@unused.Name">
                     @FrameworkNames.Short(unused.Name)
-                    @if (!project.IsClosed && await Permissions.CanAsync(Permission.EditProjects))
+                    @if (await Permissions.CanChangeAsync(project, Permission.EditProjects))
                     {
                         <form asp-action="AddFramework" method="post" class="d-inline add-unused-framework">
                             <input type="hidden" name="projectId" value="@project.Id" />

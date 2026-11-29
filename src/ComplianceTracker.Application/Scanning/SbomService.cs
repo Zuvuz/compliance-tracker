@@ -73,6 +73,7 @@ namespace ComplianceTracker.Application.Scanning
         private readonly IScanRepository _scans;
         private readonly IEnumerable<ISbomImporter> _importers;
         private readonly CurrentMember _member;
+        private readonly ProjectAccess _access;
         private readonly IActivityLogger _log;
         private readonly IUnitOfWork _unitOfWork;
         private readonly TimeProvider _clock;
@@ -80,7 +81,7 @@ namespace ComplianceTracker.Application.Scanning
         private readonly Reports.IReportSnapshotRepository _reports; // US-177
 
         public SbomService(IProjectRepository projects, ISbomRepository sboms, IScanRepository scans, IEnumerable<ISbomImporter> importers,
-            CurrentMember member, IActivityLogger log, IUnitOfWork unitOfWork, TimeProvider clock,
+            CurrentMember member, ProjectAccess access, IActivityLogger log, IUnitOfWork unitOfWork, TimeProvider clock,
             IScanUploadTokenRepository tokens, IGitHubSbom github, ISecretProtector secrets, Reports.IReportSnapshotRepository reports)
         {
             _reports = reports;
@@ -92,6 +93,7 @@ namespace ComplianceTracker.Application.Scanning
             _scans = scans;
             _importers = importers;
             _member = member;
+            _access = access;
             _log = log;
             _unitOfWork = unitOfWork;
             _clock = clock;
@@ -101,12 +103,7 @@ namespace ComplianceTracker.Application.Scanning
         // locked report used it; the previous SBOM of the version is the current one again
         public async Task WithdrawAsync(Guid projectId, Guid sbomId, string? reason, CancellationToken cancellationToken = default)
         {
-            var (organization, user) = await _member.RequireAsync(Permission.LinkWork, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken) ?? throw new DomainException("Project not found");
-            if (project.IsClosed)
-            {
-                throw new DomainException("A project at end of support cannot be changed");
-            }
+            var (organization, user, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
 
             var sboms = await _sboms.ListAsync(project.Id, cancellationToken);
             var sbom = sboms.FirstOrDefault(s => s.Id == sbomId) ?? throw new DomainException("SBOM not found");
@@ -124,13 +121,7 @@ namespace ComplianceTracker.Application.Scanning
         // R1, R2, R7: reads the file, stores it for the product version, and logs it
         public async Task<Sbom> UploadAsync(Guid projectId, string? productVersion, string fileName, byte[] content, CancellationToken cancellationToken = default)
         {
-            var (organization, user) = await _member.RequireAsync(Permission.LinkWork, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken)
-                ?? throw new DomainException("Project not found");
-            if (project.IsClosed)
-            {
-                throw new DomainException("A project at end of support cannot be changed");
-            }
+            var (_, user, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
 
             if (content.Length > Sbom.MaxSizeInBytes)
             {
@@ -164,7 +155,7 @@ namespace ComplianceTracker.Application.Scanning
 
             if (project.IsClosed)
             {
-                return new(PipelineUploadStatus.Invalid, "A project at end of support cannot be changed");
+                return new(PipelineUploadStatus.Invalid, project.WhyItCannotBeChanged!);
             }
 
             if (ScanUploadToken.LimitReached(await _sboms.CountByTokenSinceAsync(token.Id, Now.AddHours(-1), cancellationToken)))
@@ -212,13 +203,7 @@ namespace ComplianceTracker.Application.Scanning
         // US-148 R3, R8: "Fetch SBOM from GitHub" on the Scans tab. Returns what was imported, or why nothing was.
         public async Task<(Sbom? Sbom, string? Unavailable)> FetchFromGitHubAsync(Guid projectId, CancellationToken cancellationToken = default)
         {
-            var (organization, user) = await _member.RequireAsync(Permission.LinkWork, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken)
-                ?? throw new DomainException("Project not found");
-            if (project.IsClosed)
-            {
-                throw new DomainException("A project at end of support cannot be changed");
-            }
+            var (_, user, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
 
             var result = await FetchAsync(project, user.Id, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);

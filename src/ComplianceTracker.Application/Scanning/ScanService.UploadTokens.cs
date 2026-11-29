@@ -36,8 +36,8 @@ namespace ComplianceTracker.Application.Scanning
         // R2: the token is returned once; EditProjects (R7: logged without the token)
         public async Task<string> CreateUploadTokenAsync(Guid projectId, string? name, CancellationToken cancellationToken = default)
         {
-            var (userId, project) = await OpenProjectAsync(projectId, Permission.EditProjects, cancellationToken);
-            var (token, secret) = ScanUploadToken.Create(project.Id, name, userId, Now);
+            var (_, user, project) = await _access.RequireOpenAsync(projectId, Permission.EditProjects, cancellationToken);
+            var (token, secret) = ScanUploadToken.Create(project.Id, name, user.Id, Now);
 
             await _tokens.AddAsync(token, cancellationToken);
             await _log.LogAsync(ActivityAction.ScanUploadTokenCreated, project.Id, token.Name, cancellationToken);
@@ -48,11 +48,11 @@ namespace ComplianceTracker.Application.Scanning
         // R3
         public async Task RevokeUploadTokenAsync(Guid projectId, Guid tokenId, CancellationToken cancellationToken = default)
         {
-            var (userId, project) = await OpenProjectAsync(projectId, Permission.EditProjects, cancellationToken);
+            var (_, user, project) = await _access.RequireOpenAsync(projectId, Permission.EditProjects, cancellationToken);
             var token = await _tokens.GetAsync(project.Id, tokenId, cancellationToken)
                 ?? throw new DomainException("Token not found");
 
-            token.Revoke(userId, Now);
+            token.Revoke(user.Id, Now);
             await _log.LogAsync(ActivityAction.ScanUploadTokenRevoked, project.Id, token.Name, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
         }
@@ -78,7 +78,7 @@ namespace ComplianceTracker.Application.Scanning
 
             if (project.IsClosed)
             {
-                return new(PipelineUploadStatus.Invalid, "A project at end of support cannot be changed");
+                return new(PipelineUploadStatus.Invalid, project.WhyItCannotBeChanged!);
             }
 
             if (ScanUploadToken.LimitReached(await _scans.CountByTokenSinceAsync(token.Id, Now.AddHours(-1), cancellationToken)))
@@ -117,20 +117,6 @@ namespace ComplianceTracker.Application.Scanning
             token.Used(Now);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             return new(PipelineUploadStatus.Created, scan.Summary, scan);
-        }
-
-        private async Task<(Guid UserId, Domain.Projects.Project Project)> OpenProjectAsync(
-            Guid projectId, Permission permission, CancellationToken cancellationToken)
-        {
-            var (organization, user) = await _member.RequireAsync(permission, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken)
-                ?? throw new DomainException("Project not found");
-            if (project.IsClosed)
-            {
-                throw new DomainException("A project at end of support cannot be changed");
-            }
-
-            return (user.Id, project);
         }
     }
 }

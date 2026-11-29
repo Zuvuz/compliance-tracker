@@ -7,7 +7,7 @@
 @model ProductRequirementsTabViewModel
 @{
     var project = Model.Project;
-    var canUpload = !project.IsClosed && await Permissions.CanAsync(Permission.EditProjects);
+    var canUpload = await Permissions.CanChangeAsync(project, Permission.EditProjects);
 
     // US-104 R3: only the kinds of the methods the project uses
     var useSpecification = project.RequirementMethods.HasFlag(ComplianceTracker.Domain.Projects.RequirementMethods.RequirementSpecification);

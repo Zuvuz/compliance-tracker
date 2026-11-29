@@ -461,17 +461,19 @@ namespace ComplianceTracker.Domain.Projects
             }
         }
 
-        // US-024 R4: nothing about a project at end of support changes, also not its frameworks
-        private void EnsureOpen()
-        {
-            if (IsArchived)
-            {
-                throw new DomainException("An archived project cannot be changed"); // US-028 R3
-            }
+        // US-236: why the project cannot be changed, or null while it is open; the one place of these texts
+        public string? WhyItCannotBeChanged
+            => IsArchived ? "An archived project cannot be changed" // US-028 R3
+               : IsClosed ? "A project at end of support cannot be changed" // US-024 R4
+               : null;
 
-            if (IsClosed)
+        // US-024 R4: nothing about a project at end of support changes, also not its frameworks. US-236: public, so the
+        // rule for everything that belongs to the project (ProjectAccess) gives the same texts.
+        public void EnsureOpen()
+        {
+            if (WhyItCannotBeChanged is { } why)
             {
-                throw new DomainException("A project at end of support cannot be changed");
+                throw new DomainException(why);
             }
         }
 

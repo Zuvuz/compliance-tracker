@@ -23,9 +23,9 @@
     var here = ReturnAddress.ForRequirement(sub, requirement.Code); // US-228: every form comes back to this page
     var text = requirement.Show(Model.Language); // US-142 R8
     var linkable = Model.OpenStories.Where(w => row.Links.All(l => l.WorkItem.Id != w.Id)).ToList();
-    var canLinkHere = !project.IsClosed && Model.CanLink && linkable.Count > 0 && row.IsApplicable;
-    var canAddEvidence = !project.IsClosed && Model.CanLink && row.IsApplicable;
-    var canMarkHere = !project.IsClosed && Model.CanDecide && row.IsApplicable;
+    var canLinkHere = Model.CanLink && linkable.Count > 0 && row.IsApplicable;
+    var canAddEvidence = Model.CanLink && row.IsApplicable;
+    var canMarkHere = Model.CanDecide && row.IsApplicable;
     var waiting = RequirementRows.Waiting(row);
     // The page has room for the text; only a very long one is behind "more"
     const int ShortDescription = 1200;
@@ -95,7 +95,7 @@
                     {
                         @* US-061 R3 *@
                         <div class="small text-warning-emphasis old-classification">Based on an earlier classification</div>
-                        @if (!project.IsClosed && Model.CanDecide)
+                        @if (Model.CanDecide)
                         {
                             <form asp-action="KeepNotApplicable" method="post" class="keep-not-applicable">
                                 <input type="hidden" name="projectId" value="@project.Id" />
@@ -105,7 +105,7 @@
                             </form>
                         }
                     }
-                    @if (!project.IsClosed && Model.CanDecide)
+                    @if (Model.CanDecide)
                     {
                         <form asp-action="MarkApplicable" method="post" class="mark-applicable">
                             <input type="hidden" name="projectId" value="@project.Id" />
@@ -336,7 +336,7 @@
             </div>
             <div class="needs-action-reason">@mark.Reason</div>
             <div class="small text-muted needs-action-context">Context used: @(string.IsNullOrEmpty(mark.ContextUsed) ? "none" : mark.ContextUsed) · @mark.Model</div>
-            @if (!project.IsClosed && Model.CanDecide)
+            @if (Model.CanDecide)
             {
                 <div class="d-flex flex-wrap align-items-start gap-2 mt-2">
                     @if (!project.IsOrganisationArea && Model.CanLink && Model.OpenStories.Count > 0)
@@ -445,7 +445,7 @@
                         <div class="previous-text text-muted"><span class="text-decoration-line-through">@previous.Title@(string.IsNullOrEmpty(previous.Description) ? "" : ": " + previous.Description)</span></div>
                     }
                     <div class="current-text">@requirement.Title@(string.IsNullOrEmpty(requirement.Description) ? "" : ": " + requirement.Description)</div>
-                    @if (!project.IsClosed && Model.CanLink && (!row.NotApplicableNeedsReview || Model.CanDecide))
+                    @if (Model.CanLink && (!row.NotApplicableNeedsReview || Model.CanDecide))
                     {
                         <form asp-action="ConfirmReview" method="post" class="confirm-review mt-1">
                             <input type="hidden" name="projectId" value="@project.Id" />
@@ -484,7 +484,7 @@
                                 {
                                     <span class="badge text-bg-warning review-pending">Review</span>
                                 }
-                                @if (!project.IsClosed && Model.CanLink)
+                                @if (Model.CanLink)
                                 {
                                     @* R8: removing is in a small menu, not a bare × *@
                                     <details class="item-menu">
@@ -598,7 +598,7 @@
                                                     }
                                                 </details>
                                             }
-                                            @if (!check.IsDecided && !project.IsClosed && Model.CanDecide)
+                                            @if (!check.IsDecided && Model.CanDecide)
                                             {
                                                 <div class="d-flex flex-wrap gap-1 mt-1">
                                                     <form asp-action="ConfirmEvidenceCheck" method="post" class="confirm-evidence-check">
@@ -624,7 +624,7 @@
                                             }
                                         </div>
                                     }
-                                    @if (!item.IsExpired && evidence.IsActive && !project.IsClosed && Model.CanLink)
+                                    @if (!item.IsExpired && evidence.IsActive && Model.CanLink)
                                     {
                                         <form asp-action="CheckEvidence" method="post" class="check-evidence mt-1" data-busy="Working… this can take a minute">
                                             <input type="hidden" name="projectId" value="@project.Id" />
@@ -648,7 +648,7 @@
                                     @* US-136 *@
                                     <span class="badge text-bg-light border from-organisation">From the organisation</span>
                                 }
-                                else if (!project.IsClosed && Model.CanLink)
+                                else if (Model.CanLink)
                                 {
                                     <details class="item-menu">
                                         <summary class="btn btn-sm btn-link p-0 text-muted" aria-label="More for @evidence.Title">⋯</summary>
@@ -759,7 +759,7 @@
                                     <span class="suggested-evidence-title" title="@suggested.PassingScenarios">@suggested.Title</span>
                                 }
                                 <div class="small text-muted item-source">Suggested evidence · @(suggested.Source == ComplianceTracker.Domain.Mappings.EvidenceSourceKind.PullRequest ? "from a merged pull request" : "from a test run")</div>
-                                @if (!project.IsClosed && Model.CanLink)
+                                @if (Model.CanLink)
                                 {
                                     <div class="d-flex flex-wrap gap-1 mt-1">
                                         <form asp-action="AcceptSuggestedEvidence" method="post" class="accept-evidence-suggestion">
@@ -787,7 +787,7 @@
                                 <span class="small fw-semibold">Not applicable?</span>
                                 <div class="small applicability-reason">@applicability.Reason</div>
                                 <div class="small text-muted item-source"><span class="badge text-bg-info">AI-generated</span> Suggested by the AI · context used: <span class="applicability-context">@(string.IsNullOrEmpty(applicability.ContextUsed) ? "none" : applicability.ContextUsed)</span></div>
-                                @if (!project.IsClosed && Model.CanDecide)
+                                @if (Model.CanDecide)
                                 {
                                     <div class="d-flex flex-wrap align-items-start gap-1 mt-1">
                                         <form asp-action="AcceptApplicability" method="post" class="d-flex gap-1 accept-applicability">
@@ -821,7 +821,7 @@
                                     {
                                         <div class="small text-muted earlier-rejection">@earlierEvidence</div>
                                     }
-                                    @if (!project.IsClosed && Model.CanLink)
+                                    @if (Model.CanLink)
                                     {
                                         <div class="d-flex flex-wrap gap-1 mt-1">
                                             <form asp-action="ApproveEvidenceSuggestion" method="post" class="approve-row-evidence-suggestion">
@@ -853,7 +853,7 @@
                                 @* US-106 R3–R6: the AI's draft, editable; it becomes a story only when a person accepts it *@
                                 <div class="story-draft row-item" data-title="@draft.Title">
                                     <div class="small item-source"><span class="badge text-bg-info ai-generated">AI-generated</span> Draft user story · nothing in the project matched</div>
-                                    @if (!project.IsClosed && Model.CanLink)
+                                    @if (Model.CanLink)
                                     {
                                         <form asp-action="AcceptStoryDraft" method="post" class="d-flex flex-column gap-1 mt-1 accept-story-draft">
                                             <input type="hidden" name="projectId" value="@project.Id" />
@@ -898,7 +898,7 @@
                                     {
                                         <div class="small text-muted suggestion-context">Context used: @contextUsed</div>
                                     }
-                                    @if (!project.IsClosed && Model.CanDecide)
+                                    @if (Model.CanDecide)
                                     {
                                         <div class="d-flex flex-wrap align-items-start gap-1 mt-1">
                                             <form asp-action="ApproveSuggestion" method="post" class="approve-suggestion">
@@ -938,7 +938,7 @@
                             {
                                 <li class="rejected-suggestion d-flex flex-wrap align-items-center gap-1" data-story="@no.WorkItem.Title">
                                     <span>@no.WorkItem.Title · @no.Suggestion.RejectionReason</span>
-                                    @if (!project.IsClosed && Model.CanDecide)
+                                    @if (Model.CanDecide)
                                     {
                                         <form asp-action="UndoStoryRejection" method="post" class="undo-rejection">
                                             <input type="hidden" name="projectId" value="@project.Id" />

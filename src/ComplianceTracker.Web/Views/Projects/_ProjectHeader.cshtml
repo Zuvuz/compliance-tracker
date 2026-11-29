@@ -32,7 +32,7 @@ else
 <page-header heading="@project.Name" heading-id="project-name" status="@project.Phase.ToString()" status-id="project-phase"
              back-href="@Url.Action("Index", "Projects")" back-text="Projects">
     @* US-024 R4: a project at end of support can only be viewed *@
-    @if (!project.IsClosed && await Permissions.CanAsync(Permission.EditProjects))
+    @if (await Permissions.CanChangeAsync(project, Permission.EditProjects))
     {
         <a asp-action="Edit" asp-route-id="@project.Id" class="btn btn-outline-primary" id="edit-project-link">Edit</a>
     }

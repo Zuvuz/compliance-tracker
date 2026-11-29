@@ -222,12 +222,13 @@ namespace ComplianceTracker.Application.Ai
         private readonly Risks.IRiskRepository _risks;
         private readonly IRationaleWriter _writer;
         private readonly CurrentMember _member;
+        private readonly ProjectAccess _access;
         private readonly IActivityLogger _log;
         private readonly IUnitOfWork _unitOfWork;
         private readonly TimeProvider _clock;
 
         public GapDraftService(IProjectRepository projects, ComplianceQueries compliance, IStoryDraftRepository drafts, IApplicabilitySuggestionRepository applicability,
-            Risks.IRiskRepository risks, IAiModels models, CurrentMember member, IActivityLogger log, IUnitOfWork unitOfWork, TimeProvider clock)
+            Risks.IRiskRepository risks, IAiModels models, CurrentMember member, ProjectAccess access, IActivityLogger log, IUnitOfWork unitOfWork, TimeProvider clock)
         {
             _projects = projects;
             _compliance = compliance;
@@ -236,6 +237,7 @@ namespace ComplianceTracker.Application.Ai
             _risks = risks;
             _writer = models.Writer(AiTask.GapDrafts); // US-117: its own model, a larger one may be needed for drafts
             _member = member;
+            _access = access;
             _log = log;
             _unitOfWork = unitOfWork;
             _clock = clock;
@@ -275,8 +277,7 @@ namespace ComplianceTracker.Application.Ai
         // R1–R5, R8–R10
         public async Task<Result> DraftAsync(Guid projectId, Guid frameworkId, DraftForm? chosen, CancellationToken cancellationToken = default)
         {
-            var (organization, _) = await _member.RequireAsync(Permission.LinkWork, cancellationToken); // R9
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken) ?? throw new DomainException("Project not found");
+            var (_, _, project) = await _access.RequireAsync(projectId, Permission.LinkWork, cancellationToken); // R9
             if (project.IsClosed)
             {
                 throw new DomainException($"{project.Name} is closed");

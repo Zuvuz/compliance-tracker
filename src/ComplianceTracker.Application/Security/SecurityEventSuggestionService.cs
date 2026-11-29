@@ -79,6 +79,7 @@ namespace ComplianceTracker.Application.Security
         private readonly IExploitedListSettings _settings;
         private readonly SecurityEventService _eventService;
         private readonly CurrentMember _member;
+        private readonly ProjectAccess _access;
         private readonly IActivityLogger _log;
         private readonly IUnitOfWork _unitOfWork;
         private readonly TimeProvider _clock;
@@ -86,7 +87,7 @@ namespace ComplianceTracker.Application.Security
         public SecurityEventSuggestionService(
             IProjectRepository projects, IScanRepository scans, ISecurityEventRepository events,
             ISecurityEventSuggestionRepository suggestions, IExploitedListRepository lists, IEnumerable<IExploitedVulnerabilityList> sources,
-            IExploitedListSettings settings, SecurityEventService eventService, CurrentMember member, IActivityLogger log,
+            IExploitedListSettings settings, SecurityEventService eventService, CurrentMember member, ProjectAccess access, IActivityLogger log,
             IUnitOfWork unitOfWork, TimeProvider clock)
         {
             _projects = projects;
@@ -98,6 +99,7 @@ namespace ComplianceTracker.Application.Security
             _settings = settings;
             _eventService = eventService;
             _member = member;
+            _access = access;
             _log = log;
             _unitOfWork = unitOfWork;
             _clock = clock;
@@ -186,7 +188,7 @@ namespace ComplianceTracker.Application.Security
         // upgrade suggestion (R4) the event of US-127 is upgraded from that time.
         public async Task RecordAsync(Guid projectId, Guid suggestionId, DateTime? awareAtUtc, CancellationToken cancellationToken = default)
         {
-            var (user, project) = await OpenProjectAsync(projectId, cancellationToken);
+            var (_, user, project) = await _access.RequireOpenAsync(projectId, Permission.ManageRisks, cancellationToken);
             var suggestion = await _suggestions.GetAsync(project.Id, suggestionId, cancellationToken)
                 ?? throw new DomainException("Suggestion not found");
             var awareAt = awareAtUtc ?? suggestion.LearnedAt;
@@ -227,7 +229,7 @@ namespace ComplianceTracker.Application.Security
         // R6
         public async Task DismissAsync(Guid projectId, Guid suggestionId, string? reason, CancellationToken cancellationToken = default)
         {
-            var (user, project) = await OpenProjectAsync(projectId, cancellationToken);
+            var (_, user, project) = await _access.RequireOpenAsync(projectId, Permission.ManageRisks, cancellationToken);
             var suggestion = await _suggestions.GetAsync(project.Id, suggestionId, cancellationToken)
                 ?? throw new DomainException("Suggestion not found");
 
@@ -276,20 +278,6 @@ namespace ComplianceTracker.Application.Security
             }
 
             return result;
-        }
-
-        // R7: the same roles as US-073 (ManageRisks)
-        private async Task<(User User, Project Project)> OpenProjectAsync(Guid projectId, CancellationToken cancellationToken)
-        {
-            var (organization, user) = await _member.RequireAsync(Permission.ManageRisks, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken)
-                ?? throw new DomainException("Project not found");
-            if (project.IsClosed)
-            {
-                throw new DomainException("A project at end of support cannot be changed");
-            }
-
-            return (user, project);
         }
 
         private DateTime Now => _clock.GetUtcNow().UtcDateTime;

@@ -19,7 +19,7 @@
     // US-154: one piece of evidence on its own address (/Projects/Details/{id}/evidence/{evidenceId}) shows the pickers
     // for linking requirements and stories; the list shows a link to it instead of a picker on every card
     var single = LightLists.EvidenceOf(Model.Sub);
-    var canChange = !project.IsClosed && await Permissions.CanAsync(Permission.LinkWork);
+    var canChange = await Permissions.CanChangeAsync(project, Permission.LinkWork);
 }
 
 <div class="row g-4">

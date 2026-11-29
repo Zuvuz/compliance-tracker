@@ -31,19 +31,17 @@ namespace ComplianceTracker.Application.Projects
     {
         private readonly IProjectChecklistRepository _entries;
         private readonly IOrganisationChecklistRepository _own; // US-192
-        private readonly IProjectRepository _projects;
-        private readonly CurrentMember _member;
+        private readonly ProjectAccess _access;
         private readonly IActivityLogger _log;
         private readonly IUnitOfWork _unitOfWork;
         private readonly TimeProvider _clock;
 
-        public PhaseChecklistService(IProjectChecklistRepository entries, IOrganisationChecklistRepository own, IProjectRepository projects,
-            CurrentMember member, IActivityLogger log, IUnitOfWork unitOfWork, TimeProvider clock)
+        public PhaseChecklistService(IProjectChecklistRepository entries, IOrganisationChecklistRepository own, ProjectAccess access,
+            IActivityLogger log, IUnitOfWork unitOfWork, TimeProvider clock)
         {
             _entries = entries;
             _own = own;
-            _projects = projects;
-            _member = member;
+            _access = access;
             _log = log;
             _unitOfWork = unitOfWork;
             _clock = clock;
@@ -87,8 +85,7 @@ namespace ComplianceTracker.Application.Projects
         private async Task ChangeAsync(Guid projectId, string key, Func<ChecklistItem, ProjectChecklistEntry, User, string> change,
             CancellationToken cancellationToken)
         {
-            var (organization, user) = await _member.RequireAsync(Permission.EditProjects, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken) ?? throw new DomainException("Project not found");
+            var (organization, user, project) = await _access.RequireAsync(projectId, Permission.EditProjects, cancellationToken);
             if (project.IsClosed)
             {
                 throw new DomainException("The project is at end of support and cannot change");

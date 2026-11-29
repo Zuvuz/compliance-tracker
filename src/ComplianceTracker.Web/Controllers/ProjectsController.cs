@@ -2011,10 +2011,11 @@ namespace ComplianceTracker.Web.Controllers
                 return NotFound();
             }
 
-            // R4: a project at end of support is only shown, so the user goes back to its page with the reason
-            if (project.IsClosed)
+            // R4: a closed project is only shown, so the user goes back to its page with the reason (US-236: archived or at
+            // end of support)
+            if (project.WhyItCannotBeChanged is { } why)
             {
-                TempData[DomainExceptionFilter.TempDataKey] = "A project at end of support cannot be changed";
+                TempData[DomainExceptionFilter.TempDataKey] = why;
                 return RedirectToAction(nameof(Details), new { id });
             }
 
@@ -2095,7 +2096,7 @@ namespace ComplianceTracker.Web.Controllers
 
             var names = (await _organizations.MineAsync(cancellationToken))?.Users.ToDictionary(u => u.Id, u => u.Name) ?? [];
             return View(new TestResultsUploadsViewModel(project, await suggestions.UploadsAsync(id, cancellationToken),
-                !project.IsClosed && await HttpContext.RequestServices.GetRequiredService<Application.Common.CurrentMember>().CanAsync(Domain.Users.Permission.LinkWork, cancellationToken),
+                await HttpContext.RequestServices.GetRequiredService<Application.Common.ProjectAccess>().CanChangeAsync(project, Domain.Users.Permission.LinkWork, cancellationToken), // US-236 R6
                 names));
         }
 

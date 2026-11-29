@@ -11,8 +11,8 @@
     var project = Model.Project;
     ViewData["Title"] = $"Definition of Done – {project.Name}";
     var failingOnly = ViewData["Show"] as string == "failing";
-    var canLink = !project.IsClosed && await Permissions.CanAsync(Permission.LinkWork);
-    var canDecide = !project.IsClosed && await Permissions.CanAsync(Permission.DecideCompliance);
+    var canLink = await Permissions.CanChangeAsync(project, Permission.LinkWork);
+    var canDecide = await Permissions.CanChangeAsync(project, Permission.DecideCompliance);
     var kinds = Model.Rows.Select(r => r.Item.Type).Distinct().ToHashSet();
     if (kinds.Count == 0)
     {

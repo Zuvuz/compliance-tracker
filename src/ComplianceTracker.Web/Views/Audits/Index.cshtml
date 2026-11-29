@@ -7,8 +7,8 @@
 @{
     var project = Model.Project;
     var overview = Model.Overview;
-    var canRecord = !project.IsClosed && await Permissions.CanAsync(Permission.DecideCompliance);
-    var canClose = !project.IsClosed && await Permissions.CanAsync(Permission.LinkWork);
+    var canRecord = await Permissions.CanChangeAsync(project, Permission.DecideCompliance);
+    var canClose = await Permissions.CanChangeAsync(project, Permission.LinkWork);
     var name = project.IsOrganisationArea ? $"the organisation {Model.Organization.Name}" : project.Name;
     ViewData["Title"] = $"Audits – {(project.IsOrganisationArea ? Model.Organization.Name : project.Name)}";
     string NameOf(Guid id) => Model.Organization.Users.FirstOrDefault(u => u.Id == id)?.Name ?? "Unknown";

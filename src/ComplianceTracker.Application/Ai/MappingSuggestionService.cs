@@ -50,7 +50,7 @@ namespace ComplianceTracker.Application.Ai
         // US-044 R3: suggested stories per not-covered requirement
         public const int StoriesPerRequirement = 3;
 
-        private readonly IProjectRepository _projects;
+        private readonly ProjectAccess _access;
         private readonly IFrameworkRepository _frameworks;
         private readonly IWorkItemRepository _workItems;
         private readonly IRequirementLinkRepository _links;
@@ -67,7 +67,7 @@ namespace ComplianceTracker.Application.Ai
         private readonly IAiLimits _limits;
 
         public MappingSuggestionService(
-            IProjectRepository projects,
+            ProjectAccess access,
             IFrameworkRepository frameworks,
             IWorkItemRepository workItems,
             IRequirementLinkRepository links,
@@ -83,7 +83,7 @@ namespace ComplianceTracker.Application.Ai
             IAiLimits limits)
         {
             _limits = limits;
-            _projects = projects;
+            _access = access;
             _frameworks = frameworks;
             _workItems = workItems;
             _links = links;
@@ -318,14 +318,7 @@ namespace ComplianceTracker.Application.Ai
         // The project's stories (not removed) and the applicable requirements of the versions it follows (US-043)
         private async Task<Context> LoadAsync(Guid projectId, CancellationToken cancellationToken)
         {
-            var (organization, _) = await _member.RequireAsync(Permission.LinkWork, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken)
-                ?? throw new DomainException("Project not found");
-
-            if (project.IsClosed)
-            {
-                throw new DomainException("A project at end of support cannot be changed");
-            }
+            var (organization, _, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
 
             var stories = (await _workItems.ListAsync(project.Id, cancellationToken))
                 .Where(w => w.State != WorkItemState.Removed)
@@ -413,9 +406,7 @@ namespace ComplianceTracker.Application.Ai
         private async Task<(Project Project, Guid UserId, MappingSuggestion Suggestion)> SuggestionAsync(
             Guid projectId, Guid suggestionId, CancellationToken cancellationToken)
         {
-            var (organization, user) = await _member.RequireAsync(Permission.DecideCompliance, cancellationToken);
-            var project = await _projects.GetAsync(organization.Id, projectId, cancellationToken)
-                ?? throw new DomainException("Project not found");
+            var (_, user, project) = await _access.RequireAsync(projectId, Permission.DecideCompliance, cancellationToken);
             var suggestion = await _suggestions.GetAsync(project.Id, suggestionId, cancellationToken)
                 ?? throw new DomainException("Suggestion not found");
             return (project, user.Id, suggestion);

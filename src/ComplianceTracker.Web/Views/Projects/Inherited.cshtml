@@ -9,8 +9,8 @@
 @{
     var project = Model.Project;
     ViewData["Title"] = $"From the organisation – {project.Name}";
-    var canDecide = !project.IsClosed && await Permissions.CanAsync(Permission.DecideCompliance);
-    var canLink = !project.IsClosed && await Permissions.CanAsync(Permission.LinkWork);
+    var canDecide = await Permissions.CanChangeAsync(project, Permission.DecideCompliance);
+    var canLink = await Permissions.CanChangeAsync(project, Permission.LinkWork);
 }
 
 <p class="mb-1"><a id="back-to-compliance" asp-action="Details" asp-route-id="@project.Id" asp-route-tab="@ProjectTabs.Compliance">← @project.Name: Compliance</a></p>
