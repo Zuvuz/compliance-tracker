@@ -48,6 +48,12 @@ public class ProjectActionFilterTests
         [ProjectAction(ProjectTabs.Evidence, SubFrom = "evidenceId")]
         public static void OnEvidence(Guid projectId, Guid evidenceId) { }
 
+        [ProjectAction(ProjectTabs.Overview)]
+        public static void OnOverview(Guid projectId) { }
+
+        [ProjectAction(ProjectTabs.Overview, AlsoOn = ProjectTabs.Nis2Scope)]
+        public static void OnTwoTabs(Guid projectId) { }
+
         public static void Elsewhere(Guid projectId) { }
     }
 
@@ -95,6 +101,22 @@ public class ProjectActionFilterTests
         Assert.Null(values["sub"]);
     }
 
+    // The Overview is the project's own address, /Projects/Details/{id}, and not a tab called "overview"
+    [Fact]
+    public async Task An_Overview_action_without_a_return_address_ends_on_the_projects_own_address()
+    {
+        var arguments = new Dictionary<string, object?> { ["projectId"] = Project };
+
+        var (worked, _) = await RunAsync(nameof(Actions.OnOverview), arguments, Form(), Done());
+        var (failed, tempData) = await RunAsync(nameof(Actions.OnOverview), arguments, Form(), error: new DomainException("Choose a class"));
+
+        Assert.Equal(Project, Target(worked)["id"]);
+        Assert.Null(Target(worked)["tab"]);
+        Assert.Null(Target(worked)["sub"]);
+        Assert.Equal(Target(worked), Target(failed));
+        Assert.Equal("Choose a class", tempData[DomainExceptionFilter.TempDataKey]);
+    }
+
     [Fact]
     public void The_forms_return_address_wins_over_the_tab()
     {
@@ -135,6 +157,19 @@ public class ProjectActionFilterTests
         Assert.Equal("cra", values["sub"]);
         Assert.Equal("not-covered", values["show"]);
         Assert.False(values.ContainsKey("req"));
+    }
+
+    [Theory]
+    [InlineData(ProjectTabs.Nis2Scope, ProjectTabs.Nis2Scope)]
+    [InlineData(ProjectTabs.Overview, null)] // the Overview is the project's own address
+    [InlineData(ProjectTabs.Frameworks, null)]
+    [InlineData("https://evil.example", null)]
+    [InlineData("", null)]
+    public void An_action_on_two_tabs_ends_on_one_of_them_only(string sent, string? expected)
+    {
+        var values = ProjectActionFilter.RouteValues(Attribute(nameof(Actions.OnTwoTabs)), Project, null, Form(("tab", sent), ("back", "evidence")));
+
+        Assert.Equal(expected, values["tab"]);
     }
 
     // ---------------------------------------------------------- The same page after success and after a broken rule

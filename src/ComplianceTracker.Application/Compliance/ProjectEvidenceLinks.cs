@@ -133,8 +133,7 @@ namespace ComplianceTracker.Application.Compliance
             var code = (await RequirementsOfProjectAsync(organization.Id, project, cancellationToken)).GetValueOrDefault(requirementId)?.Code ?? "?";
             if (links.Count == 1)
             {
-                evidence.Remove(user.Id, Now);
-                await _log.LogAsync(ActivityAction.EvidenceRemoved, project.Id, $"{code}: {evidence.Title}", cancellationToken);
+                await RemoveAsync(project, user, evidence, $"{code}: {evidence.Title}", cancellationToken);
             }
             else
             {
@@ -145,20 +144,14 @@ namespace ComplianceTracker.Application.Compliance
         }
 
         // US-059 R7: the Evidence tab removes the evidence off every requirement at once; the evidence and its links are
-        // kept as history, and its pending suggestions need no decision any more
+        // kept as history
         public async Task RemoveAsync(Guid projectId, Guid evidenceId, CancellationToken cancellationToken = default)
         {
             var (_, user, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
             var evidence = await RequireEvidenceAsync(project, evidenceId, cancellationToken);
             RequireOwn(evidence);
 
-            evidence.Remove(user.Id, Now);
-            foreach (var suggestion in (await _suggestions.ListAsync(project.Id, cancellationToken)).Where(s => s.EvidenceId == evidence.Id))
-            {
-                suggestion.Replace();
-            }
-
-            await _log.LogAsync(ActivityAction.EvidenceRemoved, project.Id, evidence.Title, cancellationToken);
+            await RemoveAsync(project, user, evidence, evidence.Title, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
         }
 
@@ -226,6 +219,18 @@ namespace ComplianceTracker.Application.Compliance
             => EvidenceLink.Create(projectId, evidenceId, requirementId, addedById, null, at);
 
         // ---------------------------------------------------------- Helpers
+
+        // The evidence goes, by itself or with its last link; its pending suggestions need no decision any more
+        private async Task RemoveAsync(Project project, User user, Evidence evidence, string logged, CancellationToken cancellationToken)
+        {
+            evidence.Remove(user.Id, Now);
+            foreach (var suggestion in await PendingSuggestionsAsync(project, evidence, cancellationToken))
+            {
+                suggestion.Replace();
+            }
+
+            await _log.LogAsync(ActivityAction.EvidenceRemoved, project.Id, logged, cancellationToken);
+        }
 
         // R2: a link by hand; the AI's pending suggestions for the same pair need no decision any more
         private async Task AddManualAsync(Project project, User user, Evidence evidence, Requirement requirement,

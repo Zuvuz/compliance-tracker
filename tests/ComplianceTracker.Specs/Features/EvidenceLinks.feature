@@ -19,3 +19,14 @@ Feature: Linking evidence to a requirement has one home
     Then the row "I.2(d)" shows the evidence "Access policy"
     And the activity log has "EvidenceLinked" saying "I.2(d): Access policy"
     And "Access policy" has no evidence suggestion "I.2(d)"
+
+  @US-240 @US-169 @iso27001-A.8.28 @integration
+  Scenario: Evidence that goes with its last link leaves no suggestion in the inbox
+    Given "Access policy" has the suggestion "I.2(b)"
+    When I pick the existing evidence "Access policy" for "I.2(d)"
+    And I open the inbox "To review"
+    Then "To review" lists "AI evidence suggestion" for "Acme Portal"
+    When I remove the evidence "Access policy" from "I.2(d)"
+    Then the removed evidence "Access policy" is still stored
+    When I open the inbox "To review"
+    Then "To review" says that nothing waits

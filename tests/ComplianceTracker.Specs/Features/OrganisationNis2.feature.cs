@@ -120,7 +120,7 @@ namespace ComplianceTracker.Specs.Features
         
         private static global::Reqnroll.Formatters.RuntimeSupport.FeatureLevelCucumberMessages InitializeCucumberMessages()
         {
-            return new global::Reqnroll.Formatters.RuntimeSupport.FeatureLevelCucumberMessages("Features/OrganisationNis2.feature.ndjson", 15);
+            return new global::Reqnroll.Formatters.RuntimeSupport.FeatureLevelCucumberMessages("Features/OrganisationNis2.feature.ndjson", 20);
         }
         
         async global::System.Threading.Tasks.Task global::Xunit.IAsyncLifetime.InitializeAsync()
@@ -825,6 +825,117 @@ namespace ComplianceTracker.Specs.Features
 #line hidden
 #line 124
     await testRunner.AndAsync("there is no NIS2 switch", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [global::Xunit.SkippableTheoryAttribute(DisplayName="The NIS2 switch ends on the tab it was sent from")]
+        [global::Xunit.TraitAttribute("FeatureTitle", "NIS2 at organisation level")]
+        [global::Xunit.TraitAttribute("Description", "The NIS2 switch ends on the tab it was sent from")]
+        [global::Xunit.TraitAttribute("Category", "US-237")]
+        [global::Xunit.TraitAttribute("Category", "US-142")]
+        [global::Xunit.TraitAttribute("Category", "integration")]
+        [global::Xunit.InlineDataAttribute("nis2-scope", "nis2-scope", "13", new string[0])]
+        [global::Xunit.InlineDataAttribute("overview", "Overview", "14", new string[0])]
+        public async global::System.Threading.Tasks.Task TheNIS2SwitchEndsOnTheTabItWasSentFrom(string tab, string page, string @__pickleIndex, string[] exampleTags)
+        {
+            string[] @__tags = new string[] {
+                    "US-237",
+                    "US-142",
+                    "integration"};
+            if ((exampleTags != null))
+            {
+                @__tags = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Concat(@__tags, exampleTags));
+            }
+            string[] tagsOfScenario = @__tags;
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            argumentsOfScenario.Add("tab", tab);
+            argumentsOfScenario.Add("page", page);
+            string pickleIndex = @__pickleIndex;
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("The NIS2 switch ends on the tab it was sent from", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
+            string[] tagsOfRule = ((string[])(null));
+            global::Reqnroll.RuleInfo ruleInfo = null;
+#line 128
+  this.ScenarioInitialize(scenarioInfo, ruleInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                await testRunner.SkipScenarioAsync();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 6
+  await this.FeatureBackgroundAsync();
+#line hidden
+#line 129
+    await testRunner.WhenAsync(string.Format("I post the NIS2 switch from the tab \"{0}\"", tab), ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 130
+    await testRunner.ThenAsync("NIS2 is \"On\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 131
+    await testRunner.AndAsync(string.Format("I am on the organisation\'s page \"{0}\"", page), ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [global::Xunit.SkippableTheoryAttribute(DisplayName="A NIS2 switch that is refused ends on the same tab")]
+        [global::Xunit.TraitAttribute("FeatureTitle", "NIS2 at organisation level")]
+        [global::Xunit.TraitAttribute("Description", "A NIS2 switch that is refused ends on the same tab")]
+        [global::Xunit.TraitAttribute("Category", "US-237")]
+        [global::Xunit.TraitAttribute("Category", "US-142")]
+        [global::Xunit.TraitAttribute("Category", "integration")]
+        [global::Xunit.InlineDataAttribute("nis2-scope", "nis2-scope", "15", new string[0])]
+        [global::Xunit.InlineDataAttribute("overview", "Overview", "16", new string[0])]
+        [global::Xunit.InlineDataAttribute("frameworks", "Overview", "17", new string[0])]
+        public async global::System.Threading.Tasks.Task ANIS2SwitchThatIsRefusedEndsOnTheSameTab(string tab, string page, string @__pickleIndex, string[] exampleTags)
+        {
+            string[] @__tags = new string[] {
+                    "US-237",
+                    "US-142",
+                    "integration"};
+            if ((exampleTags != null))
+            {
+                @__tags = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Concat(@__tags, exampleTags));
+            }
+            string[] tagsOfScenario = @__tags;
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            argumentsOfScenario.Add("tab", tab);
+            argumentsOfScenario.Add("page", page);
+            string pickleIndex = @__pickleIndex;
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("A NIS2 switch that is refused ends on the same tab", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
+            string[] tagsOfRule = ((string[])(null));
+            global::Reqnroll.RuleInfo ruleInfo = null;
+#line 139
+  this.ScenarioInitialize(scenarioInfo, ruleInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                await testRunner.SkipScenarioAsync();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 6
+  await this.FeatureBackgroundAsync();
+#line hidden
+#line 140
+    await testRunner.GivenAsync("\"Bo\" is in \"Acme ApS\" with the role \"Developer\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line hidden
+#line 141
+    await testRunner.AndAsync("I am signed in as \"Bo\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 142
+    await testRunner.WhenAsync(string.Format("I post the NIS2 switch from the tab \"{0}\"", tab), ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 143
+    await testRunner.ThenAsync("I see the error \"Your role does not allow this\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 144
+    await testRunner.AndAsync(string.Format("I am on the organisation\'s page \"{0}\"", page), ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
             }
             await this.ScenarioCleanupAsync();

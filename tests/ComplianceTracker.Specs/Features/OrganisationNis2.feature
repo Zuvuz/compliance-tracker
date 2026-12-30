@@ -122,3 +122,29 @@ Feature: NIS2 at organisation level
     When I open the Compliance page "NIS2 scope"
     Then NIS2 is "Off"
     And there is no NIS2 switch
+
+  # US-237 R2: the switch is on two tabs, and ends on the one it was sent from; any other tab is the Overview
+  @US-237 @US-142 @integration
+  Scenario Outline: The NIS2 switch ends on the tab it was sent from
+    When I post the NIS2 switch from the tab "<tab>"
+    Then NIS2 is "On"
+    And I am on the organisation's page "<page>"
+
+    Examples:
+      | tab        | page       |
+      | nis2-scope | nis2-scope |
+      | overview   | Overview   |
+
+  @US-237 @US-142 @integration
+  Scenario Outline: A NIS2 switch that is refused ends on the same tab
+    Given "Bo" is in "Acme ApS" with the role "Developer"
+    And I am signed in as "Bo"
+    When I post the NIS2 switch from the tab "<tab>"
+    Then I see the error "Your role does not allow this"
+    And I am on the organisation's page "<page>"
+
+    Examples:
+      | tab        | page       |
+      | nis2-scope | nis2-scope |
+      | overview   | Overview   |
+      | frameworks | Overview   |

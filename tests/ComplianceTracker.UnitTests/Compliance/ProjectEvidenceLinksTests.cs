@@ -19,6 +19,7 @@ namespace ComplianceTracker.UnitTests.Compliance;
 public class ProjectEvidenceLinksTests
 {
     private static readonly UserIdentity Anna = new("anna-sub", "Anna", "anna@acme.test");
+    private static readonly UserIdentity Ole = new("ole-sub", "Ole", "ole@acme.test"); // an auditor: reads everything, changes nothing
     private static readonly DateTime Monday = new(2026, 11, 30, 9, 0, 0, DateTimeKind.Utc);
 
     // ---------------------------------------------------------- In-memory fakes (only what the module calls)
@@ -171,19 +172,20 @@ public class ProjectEvidenceLinksTests
         public UnitOfWork UnitOfWork { get; } = new();
         public ProjectEvidenceLinks Links { get; }
 
-        public World()
+        public World(UserIdentity? signedIn = null)
         {
             Acme = Organization.Create("Acme ApS", "12345678", Sector.DigitalInfrastructure, OrganizationSize.Small, Anna);
+            Acme.AddMember(Ole, UserRole.Auditor);
             Cra = Catalogue(Acme.Id, "CRA", "I.2(a)", "I.2(b)", "I.2(d)");
             Other = Catalogue(Acme.Id, "Other", "O-1");
             Portal = Project.Create(Acme.Id, "Acme Portal", null, "A customer portal", null, LifecyclePhase.Development);
             Portal.UseFramework(Cra, Cra.LatestVersion, AnnaId, Monday);
 
-            var access = new ProjectAccess(new CurrentMember(new SignedIn(Anna), new Organizations(Acme), TimeProvider.System), new Projects(Portal));
+            var access = new ProjectAccess(new CurrentMember(new SignedIn(signedIn ?? Anna), new Organizations(Acme), TimeProvider.System), new Projects(Portal));
             Links = new ProjectEvidenceLinks(access, new Frameworks(Cra, Other), Applicability, Evidence, Suggestions, Log, UnitOfWork, TimeProvider.System);
         }
 
-        public Guid AnnaId => Acme.Members.First().Id;
+        public Guid AnnaId => Acme.Members.First(m => m.ExternalId == Anna.ExternalId).Id;
 
         public Requirement Requirement(string code)
             => Cra.LatestVersion.Requirements.Concat(Other.LatestVersion.Requirements).First(r => r.Code == code);
@@ -191,6 +193,16 @@ public class ProjectEvidenceLinksTests
         public Evidence AddEvidence(string title)
         {
             var evidence = Domain.Mappings.Evidence.ForLink(Portal.Id, title, "https://acme.test/" + Guid.NewGuid(), null, AnnaId, UserRole.Admin, Monday);
+            Evidence.Evidence.Add(evidence);
+            return evidence;
+        }
+
+        // US-136: the organisation's document as evidence in the project
+        public Evidence AddOrganisationEvidence(string title)
+        {
+            var file = EvidenceFile.Create("policy.pdf", Encoding.ASCII.GetBytes("%PDF-1.4 policy"));
+            var document = OrganisationDocument.Create(Acme.Id, OrganisationDocumentKind.Policy, title, AnnaId, "v1", file, null, AnnaId, Monday);
+            var evidence = Domain.Mappings.Evidence.FromOrganisation(Portal.Id, document, Monday);
             Evidence.Evidence.Add(evidence);
             return evidence;
         }
@@ -514,6 +526,35 @@ public class ProjectEvidenceLinksTests
     }
 
     [Fact]
+    public async Task Taking_off_the_last_requirement_replaces_the_pending_suggestions_of_that_evidence_only()
+    {
+        var world = new World();
+        var policy = world.AddEvidence("Access policy");
+        world.Linked(policy, "I.2(d)");
+        var pending = world.Suggested(policy, "I.2(a)");
+        var otherEvidence = world.Suggested(world.AddEvidence("Backup plan"), "I.2(a)");
+
+        await world.Links.UnlinkRequirementAsync(world.Portal.Id, policy.Id, world.Requirement("I.2(d)").Id);
+
+        Assert.Equal(SuggestionStatus.Replaced, pending.Status);
+        Assert.True(otherEvidence.IsPending);
+    }
+
+    [Fact]
+    public async Task Taking_off_one_of_several_requirements_keeps_the_pending_suggestions()
+    {
+        var world = new World();
+        var policy = world.AddEvidence("Access policy");
+        world.Linked(policy, "I.2(d)");
+        world.Linked(policy, "I.2(a)");
+        var pending = world.Suggested(policy, "I.2(b)");
+
+        await world.Links.UnlinkRequirementAsync(world.Portal.Id, policy.Id, world.Requirement("I.2(d)").Id);
+
+        Assert.True(pending.IsPending);
+    }
+
+    [Fact]
     public async Task Taking_off_one_of_several_requirements_keeps_the_evidence()
     {
         var world = new World();
@@ -556,6 +597,128 @@ public class ProjectEvidenceLinksTests
         Assert.True(link.IsActive); // as today: the links stay with the removed evidence
         Assert.Equal(SuggestionStatus.Replaced, pending.Status);
         Assert.Equal((ActivityAction.EvidenceRemoved, "Access policy"), Assert.Single(world.Log.Entries));
+    }
+
+    [Fact]
+    public async Task Taking_off_the_last_requirement_leaves_a_decided_suggestion_as_it_was()
+    {
+        var world = new World();
+        var policy = world.AddEvidence("Access policy");
+        world.Linked(policy, "I.2(d)");
+        var rejected = world.Suggested(policy, "I.2(a)");
+        rejected.Reject(RejectionReason.NotRelevant, null, world.AnnaId, Monday, UserRole.Admin);
+
+        await world.Links.UnlinkRequirementAsync(world.Portal.Id, policy.Id, world.Requirement("I.2(d)").Id);
+
+        Assert.Equal(SuggestionStatus.Rejected, rejected.Status);
+    }
+
+    // ---------------------------------------------------------- Q14: who may change the links, and of which project
+
+    public static TheoryData<string> UseCases => ["link", "link several", "unlink", "unlink requirement", "remove"];
+
+    // "Access policy" proves I.2(d) and the AI suggests I.2(a) for it. Every use case below would work for Anna while
+    // the project is open.
+    private static (EvidenceLink Link, EvidenceLinkSuggestion Pending, Func<Task> Act) Arrange(World world, string useCase)
+    {
+        var policy = world.AddEvidence("Access policy");
+        var link = world.Linked(policy, "I.2(d)");
+        var pending = world.Suggested(policy, "I.2(a)");
+        var (project, linked, suggested) = (world.Portal.Id, world.Requirement("I.2(d)").Id, world.Requirement("I.2(a)").Id);
+        return (link, pending, useCase switch
+        {
+            "link" => () => world.Links.LinkAsync(project, policy.Id, suggested),
+            "link several" => () => world.Links.LinkManyAsync(project, policy.Id, [suggested]),
+            "unlink" => () => world.Links.UnlinkAsync(project, link.Id),
+            "unlink requirement" => () => world.Links.UnlinkRequirementAsync(project, policy.Id, linked),
+            "remove" => () => world.Links.RemoveAsync(project, policy.Id),
+            _ => throw new ArgumentOutOfRangeException(nameof(useCase), useCase, null)
+        });
+    }
+
+    private static void AssertNothingChanged(World world, EvidenceLink link, EvidenceLinkSuggestion pending)
+    {
+        Assert.Same(link, Assert.Single(world.Evidence.Links));
+        Assert.True(link.IsActive);
+        Assert.True(Assert.Single(world.Evidence.Evidence).IsActive);
+        Assert.True(pending.IsPending);
+        Assert.Empty(world.Log.Entries);
+        Assert.Equal(0, world.UnitOfWork.Saves);
+    }
+
+    // Without this one, the refusals below could pass because the use case is called the wrong way
+    [Theory]
+    [MemberData(nameof(UseCases))]
+    public async Task With_the_permission_every_use_case_works_on_an_open_project(string useCase)
+    {
+        var world = new World();
+        var (_, _, act) = Arrange(world, useCase);
+
+        await act();
+
+        Assert.Single(world.Log.Entries);
+        Assert.Equal(1, world.UnitOfWork.Saves);
+    }
+
+    [Theory]
+    [MemberData(nameof(UseCases))]
+    public async Task Without_the_permission_nothing_is_changed(string useCase)
+    {
+        var world = new World(signedIn: Ole);
+        var (link, pending, act) = Arrange(world, useCase);
+
+        var error = await Assert.ThrowsAsync<DomainException>(act);
+
+        Assert.Equal("Your role does not allow this", error.Message);
+        AssertNothingChanged(world, link, pending);
+    }
+
+    [Theory]
+    [MemberData(nameof(UseCases))]
+    public async Task In_an_archived_project_nothing_is_changed(string useCase)
+    {
+        var world = new World();
+        var (link, pending, act) = Arrange(world, useCase);
+        world.Portal.Archive(world.AnnaId, Monday);
+
+        var error = await Assert.ThrowsAsync<DomainException>(act);
+
+        Assert.Equal("An archived project cannot be changed", error.Message);
+        AssertNothingChanged(world, link, pending);
+    }
+
+    [Theory]
+    [MemberData(nameof(UseCases))]
+    public async Task In_a_project_at_end_of_support_nothing_is_changed(string useCase)
+    {
+        var world = new World();
+        var (link, pending, act) = Arrange(world, useCase);
+        world.Portal.ChangePhase(LifecyclePhase.EndOfSupport, new DateOnly(2026, 11, 30));
+
+        var error = await Assert.ThrowsAsync<DomainException>(act);
+
+        Assert.Equal("A project at end of support cannot be changed", error.Message);
+        AssertNothingChanged(world, link, pending);
+    }
+
+    // ---------------------------------------------------------- US-136: evidence from the organisation's documents
+
+    [Theory]
+    [InlineData("unlink requirement")]
+    [InlineData("remove")]
+    public async Task Evidence_from_the_organisation_is_not_removed_in_a_project(string useCase)
+    {
+        var world = new World();
+        var policy = world.AddOrganisationEvidence("Access control policy");
+        var link = world.Linked(policy, "I.2(d)"); // its last link, which would take the evidence along
+        var pending = world.Suggested(policy, "I.2(a)");
+
+        var error = await Assert.ThrowsAsync<DomainException>(() => useCase == "remove"
+            ? world.Links.RemoveAsync(world.Portal.Id, policy.Id)
+            : world.Links.UnlinkRequirementAsync(world.Portal.Id, policy.Id, world.Requirement("I.2(d)").Id));
+
+        Assert.Equal("This evidence comes from the organisation's documents; change it on the Documents page", error.Message);
+        AssertNothingChanged(world, link, pending);
     }
 
     // ---------------------------------------------------------- Lower level: the caller saves

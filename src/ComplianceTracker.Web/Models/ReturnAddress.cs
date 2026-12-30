@@ -1,3 +1,4 @@
+using ComplianceTracker.Application.Compliance;
 using Microsoft.AspNetCore.Routing;
 
 namespace ComplianceTracker.Web.Models
@@ -73,6 +74,13 @@ namespace ComplianceTracker.Web.Models
             ReturnPage.Evidence => new() { ["id"] = projectId, ["tab"] = ProjectTabs.Evidence, ["sub"] = Sub },
             _ => new() { ["id"] = projectId, ["tab"] = ProjectTabs.Compliance, ["sub"] = Sub, ["show"] = Show }
         };
+
+        // US-237: the piece of evidence whose own page this is may be removed in the meantime; that page is then a 404, so
+        // the list is used instead. Any other address is left as it is.
+        public async Task<ReturnAddress> OrListWhenRemovedAsync(Guid projectId, EvidenceQueries evidence, CancellationToken cancellationToken)
+            => Page == ReturnPage.Evidence && Guid.TryParse(Sub, out var piece) && !await evidence.ExistsAsync(projectId, piece, cancellationToken)
+                ? ForEvidence()
+                : this;
 
         // The four fields as the form sends them, without the empty ones; for the hidden fields, a confirmation's query
         // and an Undo (R4, R5)

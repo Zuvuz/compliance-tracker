@@ -1,3 +1,4 @@
+using ComplianceTracker.Application.Compliance;
 using ComplianceTracker.Domain.Common;
 using ComplianceTracker.Web.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -22,6 +23,10 @@ namespace ComplianceTracker.Web.Filters
         public string Tab { get; }
         public string IdFrom { get; init; } = "projectId";
         public string? SubFrom { get; init; }
+
+        // Another tab with the same form (NIS2 on or off): the form's "tab" field says when it was sent from that one.
+        // The action then ends on one of these two tabs and nowhere else.
+        public string? AlsoOn { get; init; }
     }
 
     // US-237 Q5, Q6: what an action returns when it worked: the message of the last action (US-171) and, after a small
@@ -77,6 +82,13 @@ namespace ComplianceTracker.Web.Filters
 
             var sub = action.SubFrom is not null && context.ActionArguments.TryGetValue(action.SubFrom, out var value) ? value?.ToString() : null;
             var routeValues = RouteValues(action, projectId, sub, context.HttpContext.Request);
+            if (action.AlsoOn is null && (executed.Exception is DomainException || executed.Result is ProjectActionDone)
+                && ReturnAddress.From(context.HttpContext.Request) is { Page: ReturnPage.Evidence } from)
+            {
+                // A removed piece's page is a 404, which would lose the message
+                var evidence = context.HttpContext.RequestServices.GetRequiredService<EvidenceQueries>();
+                routeValues = (await from.OrListWhenRemovedAsync(projectId, evidence, context.HttpContext.RequestAborted)).RouteValues(projectId);
+            }
 
             if (executed.Exception is DomainException error && !executed.ExceptionHandled)
             {
@@ -111,9 +123,13 @@ namespace ComplianceTracker.Web.Filters
         // Q7: the form's page, or the tab with its sub-page; on the Compliance tab the fallback is the requirement's page
         // when the form sent its code, otherwise the framework's list (US-153 R4, US-228)
         public static RouteValueDictionary RouteValues(ProjectActionAttribute action, Guid projectId, string? sub, HttpRequest request)
-            => ReturnAddressOf(action, sub, request)?.RouteValues(projectId)
-               // The Overview is the project's own address, without a tab
-               ?? new RouteValueDictionary { ["id"] = projectId, ["tab"] = action.Tab == ProjectTabs.Overview ? null : action.Tab, ["sub"] = sub };
+            => action.AlsoOn is { } other
+                ? TabValues(projectId, Field(request, "tab") == other ? other : action.Tab, sub)
+                : ReturnAddressOf(action, sub, request)?.RouteValues(projectId) ?? TabValues(projectId, action.Tab, sub);
+
+        // The Overview is the project's own address, without a tab
+        private static RouteValueDictionary TabValues(Guid projectId, string tab, string? sub)
+            => new() { ["id"] = projectId, ["tab"] = tab == ProjectTabs.Overview ? null : tab, ["sub"] = sub };
 
         // US-228: the form's page, or, on the pages a form can come from, the tab's own fallback; null for the other tabs
         public static ReturnAddress? ReturnAddressOf(ProjectActionAttribute action, string? sub, HttpRequest request)

@@ -2880,6 +2880,7 @@ Beslutninger truffet under arbejdet med [domænemodellen](domaenemodel.md). Hver
   - **Ved fejl:** fejlfilteret bruger den samme adresse, så en brudt regel lander samme sted som en handling, der lykkes. `[OnDomainError(Tab=…)]` er kun en reserve og er ikke ændret.
   - **Følger med:** bekræftelsen af et AI-forslag og undo-tilbuddene tager adressen med.
   - **Formularer uden `back`:** fx compliance-fanens AI-knapper og tests, der poster felterne selv, går tilbage efter den gamle regel. Hvis formularen sendte en kravkode, er det kravets side. Ellers er det rammens liste.
+  - **Undtagelser (tilføjet 30-12-2026):** på et bevis' egen side bliver man på beviset, både når det lykkes, og ved en brudt regel. Tre ting ender på listen i stedet: når beviset selv er fjernet, når et nyt bevis er tilføjet (så det kan ses), og når beviset ikke længere findes. NIS2-knappen findes på to faner, og dens formular vælger kun mellem de to (`AlsoOn`).
 - **Begrundelse:** arkitekturgennemgangen af `ProjectsController` (27-11-2026) viste, at reglen fandtes fire steder, og at kopierne var gledet fra hinanden. En fejl på Link-siden landede derfor på kravets side.
 - **Fravalgt:**
   - ét felt med en færdig URL, på grund af risikoen for open redirect
