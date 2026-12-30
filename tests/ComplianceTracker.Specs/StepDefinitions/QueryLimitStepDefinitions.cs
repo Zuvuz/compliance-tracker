@@ -137,7 +137,8 @@ namespace ComplianceTracker.Specs.StepDefinitions
                 ["Frameworks"] = "/Frameworks",
                 ["Organisation activity"] = "/Activity",
                 ["ISMS"] = "/Isms", // US-216
-                ["Traceability download"] = $"/Projects/Traceability/{id}?format=xlsx"
+                ["Traceability download"] = $"/Projects/Traceability/{id}?format=xlsx",
+                ["Technical documentation"] = $"/Projects/TechnicalDocumentation/{id}?format=pdf" // US-238
             };
 
             var counts = new Dictionary<string, int>();

@@ -263,11 +263,14 @@ namespace ComplianceTracker.Specs.Features
                             "8"});
                 table1.AddRow(new string[] {
                             "Traceability download",
-                            "65"});
+                            "47"});
                 table1.AddRow(new string[] {
                             "ISMS",
                             "17"});
-#line 50
+                table1.AddRow(new string[] {
+                            "Technical documentation",
+                            "55"});
+#line 52
     await testRunner.ThenAsync("each page stays within its limit and does not grow with the data:", ((string)(null)), table1, "Then ");
 #line hidden
             }

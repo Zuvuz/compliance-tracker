@@ -46,7 +46,9 @@ Feature: Each page has a limit on database queries
     # US-233: the Scans and Product requirements tabs have their own loaders (Work items stays within 31). The Scans tab
     # gets a limit of its own: 34.
     # US-238: the project's requirements are read once per request; the audit package's check read them in several of
-    # its parts: Reports check 68 -> 48.
+    # its parts: Reports check 68 -> 48. The traceability download makes its file before it logs and saves, so the save no
+    # longer makes it read the requirements a second time (measured 45): 65 -> 47. The technical documentation as PDF does
+    # the same and gets a limit of its own (measured 53): 55.
     Then each page stays within its limit and does not grow with the data:
       | Page                  | Limit |
       | Home                  | 35    |
@@ -68,5 +70,6 @@ Feature: Each page has a limit on database queries
       | Security events       | 13    |
       | Frameworks            | 5     |
       | Organisation activity | 8     |
-      | Traceability download | 65    |
+      | Traceability download | 47    |
       | ISMS                  | 17    |
+      | Technical documentation | 55    |

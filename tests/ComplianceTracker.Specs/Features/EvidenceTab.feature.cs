@@ -129,7 +129,7 @@ namespace ComplianceTracker.Specs.Features
         
         private static global::Reqnroll.Formatters.RuntimeSupport.FeatureLevelCucumberMessages InitializeCucumberMessages()
         {
-            return new global::Reqnroll.Formatters.RuntimeSupport.FeatureLevelCucumberMessages("Features/EvidenceTab.feature.ndjson", 12);
+            return new global::Reqnroll.Formatters.RuntimeSupport.FeatureLevelCucumberMessages("Features/EvidenceTab.feature.ndjson", 25);
         }
         
         async global::System.Threading.Tasks.Task global::Xunit.IAsyncLifetime.InitializeAsync()
@@ -615,6 +615,762 @@ namespace ComplianceTracker.Specs.Features
 #line hidden
 #line 84
     await testRunner.AndAsync("there is no \"Add evidence\" button", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [global::Xunit.SkippableFactAttribute(DisplayName="A story linked and taken off on the evidence\'s own page stays on that page, also " +
+            "after Undo")]
+        [global::Xunit.TraitAttribute("FeatureTitle", "Evidence tab")]
+        [global::Xunit.TraitAttribute("Description", "A story linked and taken off on the evidence\'s own page stays on that page, also " +
+            "after Undo")]
+        [global::Xunit.TraitAttribute("Category", "US-237")]
+        [global::Xunit.TraitAttribute("Category", "US-154")]
+        [global::Xunit.TraitAttribute("Category", "integration")]
+        public async global::System.Threading.Tasks.Task AStoryLinkedAndTakenOffOnTheEvidencesOwnPageStaysOnThatPageAlsoAfterUndo()
+        {
+            string[] tagsOfScenario = new string[] {
+                    "US-237",
+                    "US-154",
+                    "integration"};
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            string pickleIndex = "10";
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("A story linked and taken off on the evidence\'s own page stays on that page, also " +
+                    "after Undo", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
+            string[] tagsOfRule = ((string[])(null));
+            global::Reqnroll.RuleInfo ruleInfo = null;
+#line 90
+  this.ScenarioInitialize(scenarioInfo, ruleInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                await testRunner.SkipScenarioAsync();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 6
+  await this.FeatureBackgroundAsync();
+#line hidden
+#line 91
+    await testRunner.GivenAsync("the project \"Acme Portal\" has the user story \"[US-004] Sign in\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line hidden
+#line 92
+    await testRunner.AndAsync("the evidence \"Sign-in tests\" is on the Evidence tab of \"Acme Portal\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 93
+    await testRunner.WhenAsync("I open the own page of the evidence \"Sign-in tests\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 94
+    await testRunner.AndAsync("I link the story \"[US-004] Sign in\" to \"Sign-in tests\" there", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 95
+    await testRunner.ThenAsync("I am on the own page of the evidence \"Sign-in tests\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 96
+    await testRunner.WhenAsync("I take the story off \"Sign-in tests\" there", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 97
+    await testRunner.ThenAsync("I am on the own page of the evidence \"Sign-in tests\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 98
+    await testRunner.AndAsync("the message says \"Removed Sign-in tests from the story\" and offers Undo", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 99
+    await testRunner.WhenAsync("I press Undo", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 100
+    await testRunner.ThenAsync("I am on the own page of the evidence \"Sign-in tests\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 101
+    await testRunner.AndAsync("\"Sign-in tests\" is evidence for the story \"[US-004] Sign in\" there", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [global::Xunit.SkippableFactAttribute(DisplayName="A broken rule on the evidence\'s own page is shown on that page")]
+        [global::Xunit.TraitAttribute("FeatureTitle", "Evidence tab")]
+        [global::Xunit.TraitAttribute("Description", "A broken rule on the evidence\'s own page is shown on that page")]
+        [global::Xunit.TraitAttribute("Category", "US-237")]
+        [global::Xunit.TraitAttribute("Category", "US-154")]
+        [global::Xunit.TraitAttribute("Category", "integration")]
+        public async global::System.Threading.Tasks.Task ABrokenRuleOnTheEvidencesOwnPageIsShownOnThatPage()
+        {
+            string[] tagsOfScenario = new string[] {
+                    "US-237",
+                    "US-154",
+                    "integration"};
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            string pickleIndex = "11";
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("A broken rule on the evidence\'s own page is shown on that page", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
+            string[] tagsOfRule = ((string[])(null));
+            global::Reqnroll.RuleInfo ruleInfo = null;
+#line 104
+  this.ScenarioInitialize(scenarioInfo, ruleInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                await testRunner.SkipScenarioAsync();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 6
+  await this.FeatureBackgroundAsync();
+#line hidden
+#line 105
+    await testRunner.GivenAsync("the evidence \"Access policy\" is on the Evidence tab of \"Acme Portal\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line hidden
+#line 106
+    await testRunner.WhenAsync("I open the own page of the evidence \"Access policy\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 107
+    await testRunner.AndAsync("I link no requirement to \"Access policy\" there", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 108
+    await testRunner.ThenAsync("I see the error \"Choose at least one requirement\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 109
+    await testRunner.AndAsync("I am on the own page of the evidence \"Access policy\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [global::Xunit.SkippableFactAttribute(DisplayName="A suggestion decided on the evidence\'s own page comes back to that page")]
+        [global::Xunit.TraitAttribute("FeatureTitle", "Evidence tab")]
+        [global::Xunit.TraitAttribute("Description", "A suggestion decided on the evidence\'s own page comes back to that page")]
+        [global::Xunit.TraitAttribute("Category", "US-237")]
+        [global::Xunit.TraitAttribute("Category", "US-221")]
+        [global::Xunit.TraitAttribute("Category", "aiact-art14")]
+        [global::Xunit.TraitAttribute("Category", "integration")]
+        public async global::System.Threading.Tasks.Task ASuggestionDecidedOnTheEvidencesOwnPageComesBackToThatPage()
+        {
+            string[] tagsOfScenario = new string[] {
+                    "US-237",
+                    "US-221",
+                    "aiact-art14",
+                    "integration"};
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            string pickleIndex = "12";
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("A suggestion decided on the evidence\'s own page comes back to that page", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
+            string[] tagsOfRule = ((string[])(null));
+            global::Reqnroll.RuleInfo ruleInfo = null;
+#line 112
+  this.ScenarioInitialize(scenarioInfo, ruleInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                await testRunner.SkipScenarioAsync();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 6
+  await this.FeatureBackgroundAsync();
+#line hidden
+#line 113
+    await testRunner.GivenAsync("\"Access policy\" has the suggestion \"I.2(d)\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line hidden
+#line 114
+    await testRunner.WhenAsync("I open the own page of the evidence \"Access policy\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 115
+    await testRunner.AndAsync("I reject the evidence suggestion of \"Access policy\" there without a reason", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 116
+    await testRunner.ThenAsync("I see the error \"Choose a reason\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 117
+    await testRunner.AndAsync("I am on the own page of the evidence \"Access policy\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 118
+    await testRunner.WhenAsync("I click \"Approve\" on the evidence suggestion of \"Access policy\" there", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 119
+    await testRunner.ThenAsync("I am shown the argument instead", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 120
+    await testRunner.WhenAsync("I cancel the confirmation", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 121
+    await testRunner.ThenAsync("I am on the own page of the evidence \"Access policy\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 122
+    await testRunner.WhenAsync("I click \"Approve\" on the evidence suggestion of \"Access policy\" there", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 123
+    await testRunner.AndAsync("I confirm that I have read the argument", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 124
+    await testRunner.ThenAsync("I am on the own page of the evidence \"Access policy\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 125
+    await testRunner.AndAsync("the evidence \"Access policy\" proves \"I.2(d)\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [global::Xunit.SkippableFactAttribute(DisplayName="A suggestion decided on the list comes back to the list")]
+        [global::Xunit.TraitAttribute("FeatureTitle", "Evidence tab")]
+        [global::Xunit.TraitAttribute("Description", "A suggestion decided on the list comes back to the list")]
+        [global::Xunit.TraitAttribute("Category", "US-237")]
+        [global::Xunit.TraitAttribute("Category", "integration")]
+        public async global::System.Threading.Tasks.Task ASuggestionDecidedOnTheListComesBackToTheList()
+        {
+            string[] tagsOfScenario = new string[] {
+                    "US-237",
+                    "integration"};
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            string pickleIndex = "13";
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("A suggestion decided on the list comes back to the list", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
+            string[] tagsOfRule = ((string[])(null));
+            global::Reqnroll.RuleInfo ruleInfo = null;
+#line 128
+  this.ScenarioInitialize(scenarioInfo, ruleInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                await testRunner.SkipScenarioAsync();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 6
+  await this.FeatureBackgroundAsync();
+#line hidden
+#line 129
+    await testRunner.GivenAsync("\"Access policy\" has the suggestion \"I.2(d)\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line hidden
+#line 130
+    await testRunner.WhenAsync("I open the list of evidence", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 131
+    await testRunner.AndAsync("I reject the evidence suggestion of \"Access policy\" there without a reason", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 132
+    await testRunner.ThenAsync("I see the error \"Choose a reason\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 133
+    await testRunner.AndAsync("I am on the list of evidence", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 134
+    await testRunner.WhenAsync("I reject the evidence suggestion of \"Access policy\" there with the reason \"NotRel" +
+                        "evant\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 135
+    await testRunner.ThenAsync("I am on the list of evidence", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 136
+    await testRunner.AndAsync("\"Access policy\" has no evidence suggestion \"I.2(d)\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [global::Xunit.SkippableFactAttribute(DisplayName="Evidence removed on its own page ends on the list")]
+        [global::Xunit.TraitAttribute("FeatureTitle", "Evidence tab")]
+        [global::Xunit.TraitAttribute("Description", "Evidence removed on its own page ends on the list")]
+        [global::Xunit.TraitAttribute("Category", "US-237")]
+        [global::Xunit.TraitAttribute("Category", "integration")]
+        public async global::System.Threading.Tasks.Task EvidenceRemovedOnItsOwnPageEndsOnTheList()
+        {
+            string[] tagsOfScenario = new string[] {
+                    "US-237",
+                    "integration"};
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            string pickleIndex = "14";
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Evidence removed on its own page ends on the list", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
+            string[] tagsOfRule = ((string[])(null));
+            global::Reqnroll.RuleInfo ruleInfo = null;
+#line 139
+  this.ScenarioInitialize(scenarioInfo, ruleInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                await testRunner.SkipScenarioAsync();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 6
+  await this.FeatureBackgroundAsync();
+#line hidden
+#line 140
+    await testRunner.GivenAsync("the evidence \"Access policy\" is on the Evidence tab of \"Acme Portal\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line hidden
+#line 141
+    await testRunner.WhenAsync("I open the own page of the evidence \"Access policy\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 142
+    await testRunner.AndAsync("I remove \"Access policy\" there", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 143
+    await testRunner.ThenAsync("I am on the list of evidence", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 144
+    await testRunner.AndAsync("the removed evidence \"Access policy\" is still stored", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [global::Xunit.SkippableFactAttribute(DisplayName="Evidence that could not be removed is still on its own page")]
+        [global::Xunit.TraitAttribute("FeatureTitle", "Evidence tab")]
+        [global::Xunit.TraitAttribute("Description", "Evidence that could not be removed is still on its own page")]
+        [global::Xunit.TraitAttribute("Category", "US-237")]
+        [global::Xunit.TraitAttribute("Category", "integration")]
+        public async global::System.Threading.Tasks.Task EvidenceThatCouldNotBeRemovedIsStillOnItsOwnPage()
+        {
+            string[] tagsOfScenario = new string[] {
+                    "US-237",
+                    "integration"};
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            string pickleIndex = "15";
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Evidence that could not be removed is still on its own page", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
+            string[] tagsOfRule = ((string[])(null));
+            global::Reqnroll.RuleInfo ruleInfo = null;
+#line 147
+  this.ScenarioInitialize(scenarioInfo, ruleInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                await testRunner.SkipScenarioAsync();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 6
+  await this.FeatureBackgroundAsync();
+#line hidden
+#line 148
+    await testRunner.GivenAsync("the evidence \"Access policy\" is on the Evidence tab of \"Acme Portal\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line hidden
+#line 149
+    await testRunner.WhenAsync("I open the own page of the evidence \"Access policy\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 150
+    await testRunner.AndAsync("someone archives \"Acme Portal\" in the meantime", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 151
+    await testRunner.AndAsync("I remove \"Access policy\" there", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 152
+    await testRunner.ThenAsync("I see the error \"An archived project cannot be changed\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 153
+    await testRunner.AndAsync("I am on the own page of the evidence \"Access policy\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [global::Xunit.SkippableFactAttribute(DisplayName="The other actions on the evidence\'s own page stay on that page too")]
+        [global::Xunit.TraitAttribute("FeatureTitle", "Evidence tab")]
+        [global::Xunit.TraitAttribute("Description", "The other actions on the evidence\'s own page stay on that page too")]
+        [global::Xunit.TraitAttribute("Category", "US-237")]
+        [global::Xunit.TraitAttribute("Category", "integration")]
+        public async global::System.Threading.Tasks.Task TheOtherActionsOnTheEvidencesOwnPageStayOnThatPageToo()
+        {
+            string[] tagsOfScenario = new string[] {
+                    "US-237",
+                    "integration"};
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            string pickleIndex = "16";
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("The other actions on the evidence\'s own page stay on that page too", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
+            string[] tagsOfRule = ((string[])(null));
+            global::Reqnroll.RuleInfo ruleInfo = null;
+#line 156
+  this.ScenarioInitialize(scenarioInfo, ruleInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                await testRunner.SkipScenarioAsync();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 6
+  await this.FeatureBackgroundAsync();
+#line hidden
+#line 157
+    await testRunner.GivenAsync("the project \"Acme Portal\" has the user story \"[US-127] Reporting deadlines\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line hidden
+#line 158
+    await testRunner.AndAsync("the user story \"[US-127] Reporting deadlines\" is linked to the requirement \"I.2(b" +
+                        ")\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 159
+    await testRunner.AndAsync("the AI rates \"Access policy\" against \"[US-127]\" with 0.74", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 160
+    await testRunner.AndAsync("\"Access policy\" has the suggestion \"I.2(d)\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 161
+    await testRunner.WhenAsync("I open the own page of the evidence \"Access policy\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 162
+    await testRunner.AndAsync("I send \"change-evidence-kind\" of \"Access policy\" there", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 163
+    await testRunner.ThenAsync("I am on the own page of the evidence \"Access policy\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 164
+    await testRunner.WhenAsync("I send \"more-evidence-suggestions\" of \"Access policy\" there", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 165
+    await testRunner.ThenAsync("I am on the own page of the evidence \"Access policy\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 166
+    await testRunner.WhenAsync("I reject the evidence suggestion of \"Access policy\" there with the reason \"NotRel" +
+                        "evant\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 167
+    await testRunner.ThenAsync("I am on the own page of the evidence \"Access policy\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 168
+    await testRunner.WhenAsync("I send \"undo-rejection\" of \"Access policy\" there", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 169
+    await testRunner.ThenAsync("I am on the own page of the evidence \"Access policy\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 170
+    await testRunner.WhenAsync("I link the requirement \"I.2(a)\" to \"Access policy\" there", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 171
+    await testRunner.ThenAsync("I am on the own page of the evidence \"Access policy\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 172
+    await testRunner.WhenAsync("I send \"unlink-evidence\" of \"Access policy\" there", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 173
+    await testRunner.ThenAsync("I am on the own page of the evidence \"Access policy\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 174
+    await testRunner.WhenAsync("I send \"reject-evidence-story-suggestion\" of \"Access policy\" there", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 175
+    await testRunner.ThenAsync("I see the error \"Choose a reason\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 176
+    await testRunner.AndAsync("I am on the own page of the evidence \"Access policy\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 177
+    await testRunner.WhenAsync("I send \"approve-evidence-story-suggestion\" of \"Access policy\" there", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 178
+    await testRunner.ThenAsync("I am shown the argument instead", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 179
+    await testRunner.WhenAsync("I cancel the confirmation", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 180
+    await testRunner.ThenAsync("I am on the own page of the evidence \"Access policy\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 181
+    await testRunner.WhenAsync("I send \"approve-evidence-story-suggestion\" of \"Access policy\" there", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 182
+    await testRunner.AndAsync("I confirm that I have read the argument", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 183
+    await testRunner.ThenAsync("I am on the own page of the evidence \"Access policy\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 184
+    await testRunner.AndAsync("\"Access policy\" is evidence for the story \"[US-127] Reporting deadlines\" there", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 185
+    await testRunner.WhenAsync("I send \"link-directly\" of \"Access policy\" there", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 186
+    await testRunner.ThenAsync("I am on the own page of the evidence \"Access policy\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [global::Xunit.SkippableFactAttribute(DisplayName="An action on evidence that someone else has just removed says so")]
+        [global::Xunit.TraitAttribute("FeatureTitle", "Evidence tab")]
+        [global::Xunit.TraitAttribute("Description", "An action on evidence that someone else has just removed says so")]
+        [global::Xunit.TraitAttribute("Category", "US-237")]
+        [global::Xunit.TraitAttribute("Category", "US-228")]
+        [global::Xunit.TraitAttribute("Category", "integration")]
+        public async global::System.Threading.Tasks.Task AnActionOnEvidenceThatSomeoneElseHasJustRemovedSaysSo()
+        {
+            string[] tagsOfScenario = new string[] {
+                    "US-237",
+                    "US-228",
+                    "integration"};
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            string pickleIndex = "17";
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("An action on evidence that someone else has just removed says so", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
+            string[] tagsOfRule = ((string[])(null));
+            global::Reqnroll.RuleInfo ruleInfo = null;
+#line 190
+  this.ScenarioInitialize(scenarioInfo, ruleInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                await testRunner.SkipScenarioAsync();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 6
+  await this.FeatureBackgroundAsync();
+#line hidden
+#line 191
+    await testRunner.GivenAsync("the evidence \"Access policy\" is on the Evidence tab of \"Acme Portal\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line hidden
+#line 192
+    await testRunner.WhenAsync("I open the own page of the evidence \"Access policy\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 193
+    await testRunner.AndAsync("someone removes the evidence \"Access policy\" in the meantime", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 194
+    await testRunner.AndAsync("I send \"change-evidence-kind\" of \"Access policy\" there", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 195
+    await testRunner.ThenAsync("I see the error \"Evidence not found\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 196
+    await testRunner.AndAsync("I am on the list of evidence", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 197
+    await testRunner.WhenAsync("I open the own page of the evidence \"Access policy\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 198
+    await testRunner.ThenAsync("the page is not found", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [global::Xunit.SkippableFactAttribute(DisplayName="Cancelling the approval of a suggestion for evidence that is removed goes to the " +
+            "list")]
+        [global::Xunit.TraitAttribute("FeatureTitle", "Evidence tab")]
+        [global::Xunit.TraitAttribute("Description", "Cancelling the approval of a suggestion for evidence that is removed goes to the " +
+            "list")]
+        [global::Xunit.TraitAttribute("Category", "US-237")]
+        [global::Xunit.TraitAttribute("Category", "US-221")]
+        [global::Xunit.TraitAttribute("Category", "integration")]
+        public async global::System.Threading.Tasks.Task CancellingTheApprovalOfASuggestionForEvidenceThatIsRemovedGoesToTheList()
+        {
+            string[] tagsOfScenario = new string[] {
+                    "US-237",
+                    "US-221",
+                    "integration"};
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            string pickleIndex = "18";
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Cancelling the approval of a suggestion for evidence that is removed goes to the " +
+                    "list", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
+            string[] tagsOfRule = ((string[])(null));
+            global::Reqnroll.RuleInfo ruleInfo = null;
+#line 201
+  this.ScenarioInitialize(scenarioInfo, ruleInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                await testRunner.SkipScenarioAsync();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 6
+  await this.FeatureBackgroundAsync();
+#line hidden
+#line 202
+    await testRunner.GivenAsync("\"Access policy\" has the suggestion \"I.2(d)\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line hidden
+#line 203
+    await testRunner.WhenAsync("I open the own page of the evidence \"Access policy\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 204
+    await testRunner.AndAsync("someone removes the evidence \"Access policy\" in the meantime", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 205
+    await testRunner.AndAsync("I click \"Approve\" on the evidence suggestion of \"Access policy\" there", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 206
+    await testRunner.ThenAsync("I am shown the argument instead", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 207
+    await testRunner.WhenAsync("I cancel the confirmation", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 208
+    await testRunner.ThenAsync("I am on the list of evidence", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [global::Xunit.SkippableFactAttribute(DisplayName="Evidence added on another piece\'s own page is shown on the list")]
+        [global::Xunit.TraitAttribute("FeatureTitle", "Evidence tab")]
+        [global::Xunit.TraitAttribute("Description", "Evidence added on another piece\'s own page is shown on the list")]
+        [global::Xunit.TraitAttribute("Category", "US-237")]
+        [global::Xunit.TraitAttribute("Category", "integration")]
+        public async global::System.Threading.Tasks.Task EvidenceAddedOnAnotherPiecesOwnPageIsShownOnTheList()
+        {
+            string[] tagsOfScenario = new string[] {
+                    "US-237",
+                    "integration"};
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            string pickleIndex = "19";
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Evidence added on another piece\'s own page is shown on the list", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
+            string[] tagsOfRule = ((string[])(null));
+            global::Reqnroll.RuleInfo ruleInfo = null;
+#line 211
+  this.ScenarioInitialize(scenarioInfo, ruleInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                await testRunner.SkipScenarioAsync();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 6
+  await this.FeatureBackgroundAsync();
+#line hidden
+#line 212
+    await testRunner.GivenAsync("the evidence \"Access policy\" is on the Evidence tab of \"Acme Portal\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line hidden
+#line 213
+    await testRunner.WhenAsync("I open the own page of the evidence \"Access policy\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 214
+    await testRunner.AndAsync("I add the evidence \"Backup plan\" with the link \"https://example.org/backup\" there" +
+                        "", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 215
+    await testRunner.ThenAsync("I am on the list of evidence", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 216
+    await testRunner.AndAsync("the page shows the evidence \"Backup plan\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [global::Xunit.SkippableTheoryAttribute(DisplayName="An upload that is refused on the evidence\'s own page shows its error on that page" +
+            "")]
+        [global::Xunit.TraitAttribute("FeatureTitle", "Evidence tab")]
+        [global::Xunit.TraitAttribute("Description", "An upload that is refused on the evidence\'s own page shows its error on that page" +
+            "")]
+        [global::Xunit.TraitAttribute("Category", "US-237")]
+        [global::Xunit.TraitAttribute("Category", "integration")]
+        [global::Xunit.InlineDataAttribute("evidence-upload", "Give a link or a file", "20", new string[0])]
+        [global::Xunit.InlineDataAttribute("test-results-upload", "Choose a test results file", "21", new string[0])]
+        public async global::System.Threading.Tasks.Task AnUploadThatIsRefusedOnTheEvidencesOwnPageShowsItsErrorOnThatPage(string form, string error, string @__pickleIndex, string[] exampleTags)
+        {
+            string[] @__tags = new string[] {
+                    "US-237",
+                    "integration"};
+            if ((exampleTags != null))
+            {
+                @__tags = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Concat(@__tags, exampleTags));
+            }
+            string[] tagsOfScenario = @__tags;
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            argumentsOfScenario.Add("form", form);
+            argumentsOfScenario.Add("error", error);
+            string pickleIndex = @__pickleIndex;
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("An upload that is refused on the evidence\'s own page shows its error on that page" +
+                    "", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
+            string[] tagsOfRule = ((string[])(null));
+            global::Reqnroll.RuleInfo ruleInfo = null;
+#line 220
+  this.ScenarioInitialize(scenarioInfo, ruleInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                await testRunner.SkipScenarioAsync();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 6
+  await this.FeatureBackgroundAsync();
+#line hidden
+#line 221
+    await testRunner.GivenAsync("the evidence \"Access policy\" is on the Evidence tab of \"Acme Portal\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line hidden
+#line 222
+    await testRunner.WhenAsync("I open the own page of the evidence \"Access policy\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 223
+    await testRunner.AndAsync(string.Format("I send the form \"{0}\" with the title \"Backup plan\" and no file", form), ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 224
+    await testRunner.ThenAsync(string.Format("I see the error \"{0}\"", error), ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 225
+    await testRunner.AndAsync("I am on the own page of the evidence \"Access policy\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [global::Xunit.SkippableFactAttribute(DisplayName="A story taken off on the list, and its Undo, come back to the list")]
+        [global::Xunit.TraitAttribute("FeatureTitle", "Evidence tab")]
+        [global::Xunit.TraitAttribute("Description", "A story taken off on the list, and its Undo, come back to the list")]
+        [global::Xunit.TraitAttribute("Category", "US-237")]
+        [global::Xunit.TraitAttribute("Category", "US-174")]
+        [global::Xunit.TraitAttribute("Category", "integration")]
+        public async global::System.Threading.Tasks.Task AStoryTakenOffOnTheListAndItsUndoComeBackToTheList()
+        {
+            string[] tagsOfScenario = new string[] {
+                    "US-237",
+                    "US-174",
+                    "integration"};
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            string pickleIndex = "22";
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("A story taken off on the list, and its Undo, come back to the list", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
+            string[] tagsOfRule = ((string[])(null));
+            global::Reqnroll.RuleInfo ruleInfo = null;
+#line 233
+  this.ScenarioInitialize(scenarioInfo, ruleInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                await testRunner.SkipScenarioAsync();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 6
+  await this.FeatureBackgroundAsync();
+#line hidden
+#line 234
+    await testRunner.GivenAsync("the project \"Acme Portal\" has the user story \"[US-004] Sign in\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line hidden
+#line 235
+    await testRunner.AndAsync("the evidence \"Sign-in tests\" is on the Evidence tab of \"Acme Portal\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 236
+    await testRunner.WhenAsync("I link the evidence \"Sign-in tests\" to \"[US-004] Sign in\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 237
+    await testRunner.AndAsync("I open the list of evidence", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 238
+    await testRunner.AndAsync("I take the story off \"Sign-in tests\" there", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 239
+    await testRunner.ThenAsync("I am on the list of evidence", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 240
+    await testRunner.WhenAsync("I press Undo", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 241
+    await testRunner.ThenAsync("I am on the list of evidence", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 242
+    await testRunner.AndAsync("\"Sign-in tests\" is evidence for the story \"[US-004] Sign in\" there", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
 #line hidden
             }
             await this.ScenarioCleanupAsync();

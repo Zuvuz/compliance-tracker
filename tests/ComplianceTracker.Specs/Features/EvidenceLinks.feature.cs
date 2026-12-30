@@ -129,7 +129,7 @@ namespace ComplianceTracker.Specs.Features
         
         private static global::Reqnroll.Formatters.RuntimeSupport.FeatureLevelCucumberMessages InitializeCucumberMessages()
         {
-            return new global::Reqnroll.Formatters.RuntimeSupport.FeatureLevelCucumberMessages("Features/EvidenceLinks.feature.ndjson", 3);
+            return new global::Reqnroll.Formatters.RuntimeSupport.FeatureLevelCucumberMessages("Features/EvidenceLinks.feature.ndjson", 4);
         }
         
         async global::System.Threading.Tasks.Task global::Xunit.IAsyncLifetime.InitializeAsync()
@@ -201,6 +201,66 @@ namespace ComplianceTracker.Specs.Features
 #line hidden
 #line 21
     await testRunner.AndAsync("\"Access policy\" has no evidence suggestion \"I.2(d)\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [global::Xunit.SkippableFactAttribute(DisplayName="Evidence that goes with its last link leaves no suggestion in the inbox")]
+        [global::Xunit.TraitAttribute("FeatureTitle", "Linking evidence to a requirement has one home")]
+        [global::Xunit.TraitAttribute("Description", "Evidence that goes with its last link leaves no suggestion in the inbox")]
+        [global::Xunit.TraitAttribute("Category", "US-240")]
+        [global::Xunit.TraitAttribute("Category", "US-169")]
+        [global::Xunit.TraitAttribute("Category", "iso27001-A.8.28")]
+        [global::Xunit.TraitAttribute("Category", "integration")]
+        public async global::System.Threading.Tasks.Task EvidenceThatGoesWithItsLastLinkLeavesNoSuggestionInTheInbox()
+        {
+            string[] tagsOfScenario = new string[] {
+                    "US-240",
+                    "US-169",
+                    "iso27001-A.8.28",
+                    "integration"};
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            string pickleIndex = "1";
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Evidence that goes with its last link leaves no suggestion in the inbox", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
+            string[] tagsOfRule = ((string[])(null));
+            global::Reqnroll.RuleInfo ruleInfo = null;
+#line 24
+  this.ScenarioInitialize(scenarioInfo, ruleInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                await testRunner.SkipScenarioAsync();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 7
+  await this.FeatureBackgroundAsync();
+#line hidden
+#line 25
+    await testRunner.GivenAsync("\"Access policy\" has the suggestion \"I.2(b)\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line hidden
+#line 26
+    await testRunner.WhenAsync("I pick the existing evidence \"Access policy\" for \"I.2(d)\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 27
+    await testRunner.AndAsync("I open the inbox \"To review\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 28
+    await testRunner.ThenAsync("\"To review\" lists \"AI evidence suggestion\" for \"Acme Portal\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 29
+    await testRunner.WhenAsync("I remove the evidence \"Access policy\" from \"I.2(d)\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 30
+    await testRunner.ThenAsync("the removed evidence \"Access policy\" is still stored", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 31
+    await testRunner.WhenAsync("I open the inbox \"To review\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 32
+    await testRunner.ThenAsync("\"To review\" says that nothing waits", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
             }
             await this.ScenarioCleanupAsync();

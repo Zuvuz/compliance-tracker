@@ -33,6 +33,12 @@ namespace ComplianceTracker.Application.Compliance
             _clock = clock;
         }
 
+        // US-237: whether the piece still has its own page (US-154); false for removed evidence and other organisations'
+        public async Task<bool> ExistsAsync(Guid projectId, Guid evidenceId, CancellationToken cancellationToken = default)
+            => await _member.FindOrganizationAsync(cancellationToken) is { } organization
+               && await _projects.GetAsync(organization.Id, projectId, cancellationToken) is { } project
+               && await _evidence.GetAsync(project.Id, evidenceId, cancellationToken) is not null;
+
         // US-238: the project's requirements are read once per request (ComplianceQueries), also when a page has them already
         public async Task<EvidenceTab?> ForProjectAsync(Guid projectId, CancellationToken cancellationToken = default)
         {

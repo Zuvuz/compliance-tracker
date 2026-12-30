@@ -241,13 +241,13 @@ namespace ComplianceTracker.Web.Controllers
         // POST /Projects/SetNis2: US-142, NIS2 switched on or off in the organisation area by hand (DecideCompliance)
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [ProjectAction(ProjectTabs.Overview)]
+        [ProjectAction(ProjectTabs.Overview, AlsoOn = ProjectTabs.Nis2Scope)]
         public async Task<IActionResult> SetNis2(
-            Guid projectId, bool on, string? tab, [FromServices] Application.Organizations.OrganisationAreaService areaService,
+            Guid projectId, bool on, [FromServices] Application.Organizations.OrganisationAreaService areaService,
             CancellationToken cancellationToken)
         {
             await areaService.SetNis2Async(projectId, on, cancellationToken);
-            return RedirectToAction(nameof(Details), new { id = projectId, tab = tab == ProjectTabs.Nis2Scope ? ProjectTabs.Nis2Scope : null });
+            return Done();
         }
 
         // ---------------------------------------------------------- User stories from GitHub (US-018)
@@ -743,7 +743,8 @@ namespace ComplianceTracker.Web.Controllers
                 TempData["NoReviewDate"] = Domain.Organizations.ReviewDefaults.NoDateWarning; // US-195 R2
             }
 
-            return Done();
+            // US-237: the list shows the new piece, also when it was added on another piece's own page; a broken rule stays there
+            return RedirectToAction(nameof(Details), ReturnAddress.ForEvidence().RouteValues(projectId));
         }
 
         // POST /Projects/LinkEvidence: R2, one evidence to one or more requirements
@@ -774,7 +775,8 @@ namespace ComplianceTracker.Web.Controllers
         public async Task<IActionResult> RemoveProjectEvidence(Guid projectId, Guid evidenceId, [FromServices] EvidenceService evidence, CancellationToken cancellationToken)
         {
             await evidence.RemoveAsync(projectId, evidenceId, cancellationToken);
-            return Done();
+            // US-237: the piece's own page is gone now, so not back to the form's page; a broken rule does go back there
+            return RedirectToAction(nameof(Details), ReturnAddress.ForEvidence().RouteValues(projectId));
         }
 
         // POST /Projects/MoreEvidenceSuggestions: R3, "Show more"
@@ -1341,18 +1343,18 @@ namespace ComplianceTracker.Web.Controllers
                 return NotFound();
             }
 
+            // US-238: the file is made before the save, so nothing is read twice and a download that fails is not logged
             var pdf = string.Equals(format, "pdf", StringComparison.OrdinalIgnoreCase);
+            var file = pdf && await files.TechnicalDocumentationAsync(id, cancellationToken) is { } made
+                ? File(made.Pdf.Content, made.Pdf.ContentType, made.Pdf.FileName)
+                : File(writer.ToDocx(draft), "application/vnd.openxmlformats-officedocument.wordprocessingml.document", draft.FileName);
+
             await log.LogAsync(Domain.ActivityLog.ActivityAction.ReportDownloaded, project.Id,
                 $"{(pdf ? "PDF" : "Word")} for Technical documentation (draft)", cancellationToken);
             await unitOfWork.SaveChangesAsync(cancellationToken);
 
             Response.Headers["X-Content-Type-Options"] = "nosniff";
-            if (pdf && await files.TechnicalDocumentationAsync(id, cancellationToken) is { } made)
-            {
-                return File(made.Pdf.Content, made.Pdf.ContentType, made.Pdf.FileName);
-            }
-
-            return File(writer.ToDocx(draft), "application/vnd.openxmlformats-officedocument.wordprocessingml.document", draft.FileName);
+            return file;
         }
 
         // ---------------------------------------------------------- Audit package (US-076)
@@ -1474,6 +1476,26 @@ namespace ComplianceTracker.Web.Controllers
             var name = $"traceability-{FrameworkNames.Slug(project.Name)}{(sub is null ? "" : "-" + sub)}"
                        + (csv ? "" : $"-{reader.ToString().ToLowerInvariant()}") + $"-{_clock.Today():yyyy-MM-dd}";
 
+            // US-238: the file is made before the save, so the requirements are read once and a download that fails is not logged
+            FileContentResult file;
+            if (csv)
+            {
+                file = File(TraceabilityMatrix.ToCsv(TraceabilityMatrix.Rows(frameworks, NameOf)), "text/csv; charset=utf-8", name + ".csv");
+            }
+            // US-131, US-141: the PDF and the Excel file are made from the same report model by the same code as a locked report
+            else if (pdf && await files.TraceabilityAsync(id, reader, sub, cancellationToken) is { } made)
+            {
+                file = File(made.Pdf.Content, made.Pdf.ContentType, made.Pdf.FileName);
+            }
+            else if (await files.TraceabilityDocumentAsync(id, reader, sub, cancellationToken) is { } document)
+            {
+                file = File(spreadsheet.ToXlsx(document), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name + ".xlsx");
+            }
+            else
+            {
+                return NotFound();
+            }
+
             // R8: every download is logged
             var what = string.Join(", ", frameworks.Select(f => FrameworkNames.Short(f.Framework.Name)));
             await log.LogAsync(Domain.ActivityLog.ActivityAction.ReportDownloaded, project.Id,
@@ -1481,23 +1503,7 @@ namespace ComplianceTracker.Web.Controllers
             await unitOfWork.SaveChangesAsync(cancellationToken);
 
             Response.Headers["X-Content-Type-Options"] = "nosniff";
-            if (csv)
-            {
-                return File(TraceabilityMatrix.ToCsv(TraceabilityMatrix.Rows(frameworks, NameOf)), "text/csv; charset=utf-8", name + ".csv");
-            }
-
-            // US-131, US-141: the PDF and the Excel file are made from the same report model by the same code as a locked report
-            if (pdf && await files.TraceabilityAsync(id, reader, sub, cancellationToken) is { } made)
-            {
-                return File(made.Pdf.Content, made.Pdf.ContentType, made.Pdf.FileName);
-            }
-
-            if (await files.TraceabilityDocumentAsync(id, reader, sub, cancellationToken) is not { } document)
-            {
-                return NotFound();
-            }
-
-            return File(spreadsheet.ToXlsx(document), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name + ".xlsx");
+            return file;
         }
 
         // POST /Projects/DismissGap: US-119 R5, with a reason; it stays away until its source changes
@@ -1528,12 +1534,11 @@ namespace ComplianceTracker.Web.Controllers
         public async Task<IActionResult> UnlinkEvidenceStory(Guid projectId, Guid linkId, [FromServices] EvidenceService evidence, CancellationToken cancellationToken)
         {
             var (evidenceId, workItemId, name) = await evidence.UnlinkStoryAsync(projectId, linkId, cancellationToken);
-            // US-174 R1: no question before, an Undo after
-            UndoOffer.Offer(TempData, _clock.GetUtcNow().UtcDateTime, $"Removed {name} from the story", "Projects", nameof(LinkEvidenceStory), new()
+            // US-174 R1: no question before, an Undo after; the filter adds the page it was made on (US-228 R5)
+            return Done(undo: new ProjectUndo($"Removed {name} from the story", "Projects", nameof(LinkEvidenceStory), new()
             {
                 ["projectId"] = projectId.ToString(), ["evidenceId"] = evidenceId.ToString(), ["workItemId"] = workItemId.ToString()
-            });
-            return Done();
+            }));
         }
 
         // R6
@@ -1957,7 +1962,7 @@ namespace ComplianceTracker.Web.Controllers
         // A page of its own, so it works without JavaScript.
         [HttpGet]
         public async Task<IActionResult> ConfirmSuggestion(Guid projectId, Domain.Mappings.SuggestionKind kind, Guid suggestionId, string? sub, string? show,
-            string? req, [FromServices] Application.Ai.SuggestionArgumentService arguments, CancellationToken cancellationToken)
+            string? req, [FromServices] Application.Ai.SuggestionArgumentService arguments, [FromServices] EvidenceQueries evidence, CancellationToken cancellationToken)
         {
             var confirmation = await arguments.ForAsync(projectId, kind, suggestionId, cancellationToken);
             if (confirmation is null)
@@ -1971,6 +1976,7 @@ namespace ComplianceTracker.Web.Controllers
                 ?? (kind == Domain.Mappings.SuggestionKind.Story || (kind == Domain.Mappings.SuggestionKind.Evidence && (sub is not null || RequirementPages.Clean(req) is not null))
                     ? ReturnAddress.FallbackToCompliance(sub, req, show)
                     : ReturnAddress.ForEvidence());
+            address = await address.OrListWhenRemovedAsync(projectId, evidence, cancellationToken); // US-237
             ViewData["ReturnAddress"] = address;
             ViewData["Back"] = Url.Action(nameof(Details), address.RouteValues(projectId));
             return View(confirmation);

@@ -19,6 +19,15 @@
     // US-154: one piece of evidence on its own address (/Projects/Details/{id}/evidence/{evidenceId}) shows the pickers
     // for linking requirements and stories; the list shows a link to it instead of a picker on every card
     var single = LightLists.EvidenceOf(Model.Sub);
+    // US-237: every form goes back to the page it was sent from. Without an address that is the list, so only the
+    // piece's own page sends one; the list has many forms and stays light (US-154).
+    async Task ReturnTo()
+    {
+        if (single is not null)
+        {
+            <partial name="_ReturnAddress" model="ReturnAddress.ForEvidence(single)" />
+        }
+    }
     var canChange = await Permissions.CanChangeAsync(project, Permission.LinkWork);
 }
 
@@ -78,7 +87,7 @@
                                 {
                                     var other = evidence.Kind == ComplianceTracker.Domain.Mappings.EvidenceKind.Documentation ? ComplianceTracker.Domain.Mappings.EvidenceKind.Proof : ComplianceTracker.Domain.Mappings.EvidenceKind.Documentation;
                                     <form asp-action="ChangeEvidenceKind" method="post" class="change-evidence-kind">
-                                        <input type="hidden" name="projectId" value="@project.Id" />
+                                        <input type="hidden" name="projectId" value="@project.Id" />@{ await ReturnTo(); }
                                         <input type="hidden" name="evidenceId" value="@evidence.Id" />
                                         <input type="hidden" name="kind" value="@other" />
                                         <button type="submit" class="btn btn-sm btn-link p-0">Mark as @ComplianceTracker.Domain.Mappings.EvidenceKinds.NameOf(other).ToLowerInvariant()</button>
@@ -100,7 +109,7 @@
                                 else if (canChange)
                                 {
                                     <form asp-action="RemoveProjectEvidence" method="post" data-confirm="The evidence is removed from the project, and every requirement it proves loses it." data-confirm-final="true" class="remove-project-evidence">
-                                        <input type="hidden" name="projectId" value="@project.Id" />
+                                        <input type="hidden" name="projectId" value="@project.Id" />@{ await ReturnTo(); }
                                         <input type="hidden" name="evidenceId" value="@evidence.Id" />
                                         <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
                                     </form>
@@ -182,7 +191,7 @@
                                         @if (canChange)
                                         {
                                             <form asp-action="UnlinkEvidence" method="post" class="d-inline unlink-evidence">
-                                                <input type="hidden" name="projectId" value="@project.Id" />
+                                                <input type="hidden" name="projectId" value="@project.Id" />@{ await ReturnTo(); }
                                                 <input type="hidden" name="linkId" value="@link.Link.Id" />
                                                 <button type="submit" class="btn btn-sm btn-link text-danger p-0" aria-label="Unlink @link.Requirement.Code">×</button>
                                             </form>
@@ -201,7 +210,7 @@
                                             @if (canChange)
                                             {
                                                 <form asp-action="LinkEvidence" method="post" class="d-inline link-directly">
-                                                    <input type="hidden" name="projectId" value="@project.Id" />
+                                                    <input type="hidden" name="projectId" value="@project.Id" />@{ await ReturnTo(); }
                                                     <input type="hidden" name="evidenceId" value="@evidence.Id" />
                                                     <input type="hidden" name="requirementIds" value="@through.Requirement.Id" />
                                                     <button type="submit" class="btn btn-sm btn-link p-0">Link directly</button>
@@ -221,7 +230,7 @@
                                 <details open>
                                     <summary class="small link-primary">+ Link requirement</summary>
                                     <form asp-action="LinkEvidence" method="post" class="d-flex flex-wrap gap-1 mt-1 link-evidence">
-                                        <input type="hidden" name="projectId" value="@project.Id" />
+                                        <input type="hidden" name="projectId" value="@project.Id" />@{ await ReturnTo(); }
                                         <input type="hidden" name="evidenceId" value="@evidence.Id" />
                                         <select name="requirementIds" multiple size="6" class="form-select form-select-sm" aria-label="Requirements @evidence.Title proves">
                                             @foreach (var group in tab.Linkable.GroupBy(r => r.Framework))
@@ -252,7 +261,7 @@
                                         @if (canChange && direct is not null)
                                         {
                                             <form asp-action="UnlinkEvidenceStory" method="post" class="d-inline unlink-evidence-story">
-                                                <input type="hidden" name="projectId" value="@project.Id" />
+                                                <input type="hidden" name="projectId" value="@project.Id" />@{ await ReturnTo(); }
                                                 <input type="hidden" name="linkId" value="@direct.Link.Id" />
                                                 <button type="submit" class="btn btn-sm btn-link text-danger p-0" aria-label="Unlink @story.Title">Remove</button>
                                             </form>
@@ -276,7 +285,7 @@
                                 <details open>
                                     <summary class="small link-primary">+ Link story</summary>
                                     <form asp-action="LinkEvidenceStory" method="post" class="d-flex flex-wrap gap-1 mt-1 link-evidence-story">
-                                        <input type="hidden" name="projectId" value="@project.Id" />
+                                        <input type="hidden" name="projectId" value="@project.Id" />@{ await ReturnTo(); }
                                         <input type="hidden" name="evidenceId" value="@evidence.Id" />
                                         <select name="workItemId" class="form-select form-select-sm" aria-label="User story @evidence.Title shows is done">
                                             @foreach (var story in linkableStories)
@@ -313,12 +322,12 @@
                                             {
                                                 <div class="d-flex flex-wrap gap-2 mt-1">
                                                     <form asp-action="ApproveEvidenceStorySuggestion" method="post" class="approve-evidence-story-suggestion">
-                                                        <input type="hidden" name="projectId" value="@project.Id" />
+                                                        <input type="hidden" name="projectId" value="@project.Id" />@{ await ReturnTo(); }
                                                         <input type="hidden" name="suggestionId" value="@suggestion.Id" />
                                                         <button type="submit" class="btn btn-sm btn-outline-success">Approve</button>
                                                     </form>
                                                     <form asp-action="RejectEvidenceStorySuggestion" method="post" class="d-flex flex-wrap gap-1 reject-evidence-story-suggestion">
-                                                        <input type="hidden" name="projectId" value="@project.Id" />
+                                                        <input type="hidden" name="projectId" value="@project.Id" />@{ await ReturnTo(); }
                                                         <input type="hidden" name="suggestionId" value="@suggestion.Id" />
                                                         <select name="reason" class="form-select form-select-sm w-auto" aria-label="Reason">
                                                             <option value="">Reason…</option>
@@ -367,12 +376,12 @@
                                             {
                                                 <div class="d-flex flex-wrap gap-2 mt-1">
                                                     <form asp-action="ApproveEvidenceSuggestion" method="post" class="approve-evidence-suggestion">
-                                                        <input type="hidden" name="projectId" value="@project.Id" />
+                                                        <input type="hidden" name="projectId" value="@project.Id" />@{ await ReturnTo(); }
                                                         <input type="hidden" name="suggestionId" value="@suggestion.Id" />
                                                         <button type="submit" class="btn btn-sm btn-outline-success">Approve</button>
                                                     </form>
                                                     <form asp-action="RejectEvidenceSuggestion" method="post" class="d-flex flex-wrap gap-1 reject-evidence-suggestion">
-                                                        <input type="hidden" name="projectId" value="@project.Id" />
+                                                        <input type="hidden" name="projectId" value="@project.Id" />@{ await ReturnTo(); }
                                                         <input type="hidden" name="suggestionId" value="@suggestion.Id" />
                                                         <select name="reason" class="form-select form-select-sm w-auto" aria-label="Reason">
                                                             <option value="">Reason…</option>
@@ -403,7 +412,7 @@
                                                 @if (canChange)
                                                 {
                                                     <form asp-action="UndoEvidenceRejection" method="post" class="undo-rejection">
-                                                        <input type="hidden" name="projectId" value="@project.Id" />
+                                                        <input type="hidden" name="projectId" value="@project.Id" />@{ await ReturnTo(); }
                                                         <input type="hidden" name="suggestionId" value="@no.Suggestion.Id" />
                                                         <button type="submit" class="btn btn-sm btn-link p-0">Undo rejection</button>
                                                     </form>
@@ -416,7 +425,7 @@
                             @if (canChange)
                             {
                                 <form asp-action="MoreEvidenceSuggestions" method="post" class="more-evidence-suggestions" data-busy="Working… this can take a minute">
-                                    <input type="hidden" name="projectId" value="@project.Id" />
+                                    <input type="hidden" name="projectId" value="@project.Id" />@{ await ReturnTo(); }
                                     <input type="hidden" name="evidenceId" value="@evidence.Id" />
                                     <button type="submit" class="btn btn-sm btn-link p-0">@(row.Suggestions.Count > 0 ? "Show more suggestions" : "Suggest requirements")</button>
                                 </form>
@@ -474,7 +483,7 @@
                 <div class="card-body">
                     <h2 class="h6 card-title">Add evidence</h2>
                     <form asp-action="UploadEvidence" method="post" enctype="multipart/form-data" id="evidence-upload" class="d-flex flex-column gap-2" data-busy="Uploading…">
-                        <input type="hidden" name="projectId" value="@project.Id" />
+                        <input type="hidden" name="projectId" value="@project.Id" />@{ await ReturnTo(); }
                         <input name="title" class="form-control form-control-sm" maxlength="200" placeholder="Title, e.g. Access policy 2026" aria-label="Title" required />
                         <input name="url" type="url" class="form-control form-control-sm" placeholder="Link (https://…)" aria-label="Link" />
                         <input name="file" type="file" class="form-control form-control-sm" accept=".pdf,.png,.jpg,.jpeg,.txt,.csv,.md,.drawio,.mmd,.mermaid,.puml,.plantuml,.bpmn,.svg" aria-label="Or a file (max 10 MB)" />
@@ -494,7 +503,7 @@
                 <div class="card-body">
                     <h2 class="h6 card-title">Upload test results</h2>
                     <form asp-action="UploadTestResults" method="post" enctype="multipart/form-data" id="test-results-upload" class="d-flex flex-column gap-2" data-busy="Uploading…">
-                        <input type="hidden" name="projectId" value="@project.Id" />
+                        <input type="hidden" name="projectId" value="@project.Id" />@{ await ReturnTo(); }
                         <input name="file" type="file" class="form-control form-control-sm" accept=".trx,.xml" aria-label="Test results (TRX or JUnit XML, max 10 MB)" required />
                         <button type="submit" class="btn btn-sm btn-outline-primary">Upload test results</button>
                         <p class="small text-muted mb-0">
