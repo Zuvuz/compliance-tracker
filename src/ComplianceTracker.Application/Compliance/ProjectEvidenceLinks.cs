@@ -21,6 +21,9 @@ namespace ComplianceTracker.Application.Compliance
     {
         public const string NotInProject = "The requirement is not in a framework version the project follows";
 
+        // US-174 R1: how long a removal can be undone; the Undo button is shown as long (UndoOffer)
+        public static readonly TimeSpan UndoWindow = TimeSpan.FromMinutes(2);
+
         private readonly ProjectAccess _access;
         private readonly IFrameworkRepository _frameworks;
         private readonly IRequirementApplicabilityRepository _applicability;
@@ -129,15 +132,36 @@ namespace ComplianceTracker.Application.Compliance
             var link = links.FirstOrDefault(l => l.RequirementId == requirementId)
                 ?? throw new DomainException("The evidence is not linked to the requirement");
 
-            link.Remove(user.Id, Now);
+            var at = Now; // US-174: one moment for both, so an Undo can tell that the evidence went with this link
+            link.Remove(user.Id, at);
             var code = (await RequirementsOfProjectAsync(organization.Id, project, cancellationToken)).GetValueOrDefault(requirementId)?.Code ?? "?";
             if (links.Count == 1)
             {
-                await RemoveAsync(project, user, evidence, $"{code}: {evidence.Title}", cancellationToken);
+                await RemoveAsync(project, user, evidence, at, $"{code}: {evidence.Title}", cancellationToken);
             }
             else
             {
                 await _log.LogAsync(ActivityAction.EvidenceUnlinked, project.Id, $"{code}: {evidence.Title}", cancellationToken);
+            }
+
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+
+        // US-174: Undo of UnlinkRequirementAsync. Evidence that stayed is linked again as by hand. Evidence that went with this
+        // link comes back with it; any other removed evidence is not found, so a changed form brings nothing else back.
+        public async Task UndoUnlinkRequirementAsync(Guid projectId, Guid evidenceId, Guid requirementId, CancellationToken cancellationToken = default)
+        {
+            var (organization, user, project) = await _access.RequireOpenAsync(projectId, Permission.LinkWork, cancellationToken);
+            var requirement = await ApplicableRequirementAsync(organization.Id, project, requirementId, cancellationToken);
+            if (await _evidence.GetAsync(project.Id, evidenceId, cancellationToken) is { } active)
+            {
+                await LinkAsync(project, user, active, requirement, cancellationToken);
+            }
+            else
+            {
+                var removed = await RequireRemovedWithAsync(project, evidenceId, requirement, cancellationToken);
+                removed.Restore();
+                await LinkNewAsync(project, user, removed, requirement, ActivityAction.EvidenceRestored, cancellationToken);
             }
 
             await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -151,7 +175,7 @@ namespace ComplianceTracker.Application.Compliance
             var evidence = await RequireEvidenceAsync(project, evidenceId, cancellationToken);
             RequireOwn(evidence);
 
-            await RemoveAsync(project, user, evidence, evidence.Title, cancellationToken);
+            await RemoveAsync(project, user, evidence, Now, evidence.Title, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
         }
 
@@ -190,7 +214,8 @@ namespace ComplianceTracker.Application.Compliance
 
         // The first link of evidence that is being added now (US-057, a locked report, an accepted test run or pull
         // request). The caller has checked the requirement before making the evidence. New evidence cannot be linked
-        // already and the AI has not suggested anything for it yet, so there is nothing to skip or replace.
+        // already and the AI has not suggested anything for it yet, so there is nothing to skip or replace. The same goes
+        // for evidence an Undo brings back (US-174): it has no active link, and its suggestions were replaced.
         public async Task LinkNewAsync(Project project, User user, Evidence evidence, Requirement requirement, ActivityAction action,
             CancellationToken cancellationToken = default, string? logged = null)
         {
@@ -221,9 +246,9 @@ namespace ComplianceTracker.Application.Compliance
         // ---------------------------------------------------------- Helpers
 
         // The evidence goes, by itself or with its last link; its pending suggestions need no decision any more
-        private async Task RemoveAsync(Project project, User user, Evidence evidence, string logged, CancellationToken cancellationToken)
+        private async Task RemoveAsync(Project project, User user, Evidence evidence, DateTime at, string logged, CancellationToken cancellationToken)
         {
-            evidence.Remove(user.Id, Now);
+            evidence.Remove(user.Id, at);
             foreach (var suggestion in await PendingSuggestionsAsync(project, evidence, cancellationToken))
             {
                 suggestion.Replace();
@@ -262,6 +287,26 @@ namespace ComplianceTracker.Application.Compliance
 
         private async Task<Evidence> RequireEvidenceAsync(Project project, Guid evidenceId, CancellationToken cancellationToken)
             => await _evidence.GetAsync(project.Id, evidenceId, cancellationToken) ?? throw new DomainException("Evidence not found");
+
+        // US-174: the evidence that was removed when it was taken off this requirement, within the time of the Undo
+        private async Task<Evidence> RequireRemovedWithAsync(Project project, Guid evidenceId, Requirement requirement, CancellationToken cancellationToken)
+        {
+            var evidence = await _evidence.GetRemovedAsync(project.Id, evidenceId, cancellationToken);
+            if (evidence is null
+                || !(await _evidence.ListRemovedLinksAsync(project.Id, evidenceId, cancellationToken))
+                    .Any(l => l.RequirementId == requirement.Id && evidence.WasRemovedWith(l)))
+            {
+                throw new DomainException("Evidence not found");
+            }
+
+            RequireOwn(evidence); // US-136: the Documents page takes a document's evidence and its links off together
+            if (Now - evidence.RemovedAt >= UndoWindow)
+            {
+                throw new DomainException("It is too late to undo; add the evidence again");
+            }
+
+            return evidence;
+        }
 
         private async Task<HashSet<Guid>> NotApplicableAsync(Project project, CancellationToken cancellationToken)
             => (await _applicability.ListActiveAsync(project.Id, cancellationToken)).Select(a => a.RequirementId).ToHashSet();

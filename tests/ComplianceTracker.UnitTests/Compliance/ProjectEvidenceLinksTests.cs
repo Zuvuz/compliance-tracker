@@ -98,7 +98,13 @@ public class ProjectEvidenceLinksTests
         public List<EvidenceLink> Links { get; } = [];
 
         public Task<Evidence?> GetAsync(Guid projectId, Guid evidenceId, CancellationToken cancellationToken = default)
-            => Task.FromResult(Evidence.FirstOrDefault(e => e.ProjectId == projectId && e.Id == evidenceId));
+            => Task.FromResult(Evidence.FirstOrDefault(e => e.ProjectId == projectId && e.Id == evidenceId && e.IsActive));
+
+        public Task<Evidence?> GetRemovedAsync(Guid projectId, Guid evidenceId, CancellationToken cancellationToken = default)
+            => Task.FromResult(Evidence.FirstOrDefault(e => e.ProjectId == projectId && e.Id == evidenceId && !e.IsActive));
+
+        public Task<IReadOnlyList<EvidenceLink>> ListRemovedLinksAsync(Guid projectId, Guid evidenceId, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<EvidenceLink>>(Links.Where(l => l.ProjectId == projectId && l.EvidenceId == evidenceId && !l.IsActive).ToList());
 
         public Task<IReadOnlyList<EvidenceLink>> ListActiveLinksAsync(Guid projectId, CancellationToken cancellationToken = default)
             => Task.FromResult<IReadOnlyList<EvidenceLink>>(Links.Where(l => l.ProjectId == projectId && l.IsActive).ToList());
@@ -157,6 +163,12 @@ public class ProjectEvidenceLinksTests
         }
     }
 
+    private sealed class Clock : TimeProvider
+    {
+        public DateTime Now { get; set; } = Monday;
+        public override DateTimeOffset GetUtcNow() => new(Now);
+    }
+
     // ---------------------------------------------------------- A project following one framework with three requirements
 
     private sealed class World
@@ -170,6 +182,7 @@ public class ProjectEvidenceLinksTests
         public Suggestions Suggestions { get; } = new();
         public Log Log { get; } = new();
         public UnitOfWork UnitOfWork { get; } = new();
+        public Clock Clock { get; } = new();
         public ProjectEvidenceLinks Links { get; }
 
         public World(UserIdentity? signedIn = null)
@@ -182,7 +195,7 @@ public class ProjectEvidenceLinksTests
             Portal.UseFramework(Cra, Cra.LatestVersion, AnnaId, Monday);
 
             var access = new ProjectAccess(new CurrentMember(new SignedIn(signedIn ?? Anna), new Organizations(Acme), TimeProvider.System), new Projects(Portal));
-            Links = new ProjectEvidenceLinks(access, new Frameworks(Cra, Other), Applicability, Evidence, Suggestions, Log, UnitOfWork, TimeProvider.System);
+            Links = new ProjectEvidenceLinks(access, new Frameworks(Cra, Other), Applicability, Evidence, Suggestions, Log, UnitOfWork, Clock);
         }
 
         public Guid AnnaId => Acme.Members.First(m => m.ExternalId == Anna.ExternalId).Id;
@@ -611,6 +624,272 @@ public class ProjectEvidenceLinksTests
         await world.Links.UnlinkRequirementAsync(world.Portal.Id, policy.Id, world.Requirement("I.2(d)").Id);
 
         Assert.Equal(SuggestionStatus.Rejected, rejected.Status);
+    }
+
+    // ---------------------------------------------------------- US-174: Undo of taking evidence off a requirement
+
+    // "Access policy" is taken off I.2(d), its only requirement, so it is removed too
+    private static async Task<(Evidence Policy, Func<Task> Undo)> RemovedWithItsLastLink(World world)
+    {
+        var policy = world.AddEvidence("Access policy");
+        world.Linked(policy, "I.2(d)");
+        var id = world.Requirement("I.2(d)").Id;
+        await world.Links.UnlinkRequirementAsync(world.Portal.Id, policy.Id, id);
+        return (policy, () => world.Links.UndoUnlinkRequirementAsync(world.Portal.Id, policy.Id, id));
+    }
+
+    [Fact]
+    public async Task Undo_brings_back_the_evidence_linked_to_the_same_requirement()
+    {
+        var world = new World();
+        var (policy, undo) = await RemovedWithItsLastLink(world);
+
+        await undo();
+
+        Assert.True(policy.IsActive);
+        Assert.Equal(world.Requirement("I.2(d)").Id, Assert.Single(world.ActiveLinks(policy)).RequirementId);
+        Assert.Equal(2, world.Evidence.Links.Count); // the removed link is kept as history
+        Assert.Equal([(ActivityAction.EvidenceRemoved, "I.2(d): Access policy"), (ActivityAction.EvidenceRestored, "I.2(d): Access policy")], world.Log.Entries);
+        Assert.Equal(2, world.UnitOfWork.Saves);
+    }
+
+    [Fact]
+    public async Task Undo_does_not_bring_back_the_suggestions()
+    {
+        var world = new World();
+        var policy = world.AddEvidence("Access policy");
+        world.Linked(policy, "I.2(d)");
+        var pending = world.Suggested(policy, "I.2(a)");
+        var id = world.Requirement("I.2(d)").Id;
+        await world.Links.UnlinkRequirementAsync(world.Portal.Id, policy.Id, id);
+
+        await world.Links.UndoUnlinkRequirementAsync(world.Portal.Id, policy.Id, id);
+
+        Assert.Equal(SuggestionStatus.Replaced, pending.Status);
+    }
+
+    [Fact]
+    public async Task Undo_of_evidence_that_stayed_makes_the_link_as_by_hand()
+    {
+        var world = new World();
+        var policy = world.AddEvidence("Access policy");
+        world.Linked(policy, "I.2(d)");
+        world.Linked(policy, "I.2(a)");
+        var id = world.Requirement("I.2(d)").Id;
+        await world.Links.UnlinkRequirementAsync(world.Portal.Id, policy.Id, id);
+
+        await world.Links.UndoUnlinkRequirementAsync(world.Portal.Id, policy.Id, id);
+
+        Assert.Equal(2, world.ActiveLinks(policy).Count());
+        Assert.Equal((ActivityAction.EvidenceLinked, "I.2(d): Access policy"), world.Log.Entries.Last());
+    }
+
+    [Fact]
+    public async Task Undo_twice_gives_no_second_link()
+    {
+        var world = new World();
+        var (policy, undo) = await RemovedWithItsLastLink(world);
+        await undo();
+
+        var error = await Assert.ThrowsAsync<DomainException>(undo);
+
+        Assert.Equal("Access policy is already linked to I.2(d)", error.Message);
+        Assert.Single(world.ActiveLinks(policy));
+        Assert.Equal(2, world.UnitOfWork.Saves);
+    }
+
+    [Theory]
+    [InlineData(-1, null)]
+    [InlineData(0, "It is too late to undo; add the evidence again")]
+    [InlineData(1, "It is too late to undo; add the evidence again")]
+    public async Task Undo_brings_evidence_back_for_two_minutes(int ticksFromTheLimit, string? expected)
+    {
+        var world = new World();
+        var (policy, undo) = await RemovedWithItsLastLink(world);
+        world.Clock.Now = Monday.AddMinutes(2).AddTicks(ticksFromTheLimit);
+
+        var error = await Record.ExceptionAsync(undo);
+
+        Assert.Equal(expected, error?.Message);
+        Assert.Equal(expected is null, policy.IsActive);
+    }
+
+    // The 2 minutes count from the last removal, and every round is kept as history
+    [Fact]
+    public async Task Undo_works_every_time_the_evidence_is_removed_again()
+    {
+        var world = new World();
+        var policy = world.AddEvidence("Access policy");
+        world.Linked(policy, "I.2(d)");
+        var id = world.Requirement("I.2(d)").Id;
+
+        for (var round = 1; round <= 3; round++)
+        {
+            await world.Links.UnlinkRequirementAsync(world.Portal.Id, policy.Id, id);
+            Assert.False(policy.IsActive);
+            world.Clock.Now = world.Clock.Now.AddSeconds(90);
+            await world.Links.UndoUnlinkRequirementAsync(world.Portal.Id, policy.Id, id);
+
+            Assert.True(policy.IsActive);
+            Assert.Single(world.ActiveLinks(policy));
+            Assert.Equal(round + 1, world.Evidence.Links.Count);
+            Assert.Equal(round, world.Log.Entries.Count(e => e.Action == ActivityAction.EvidenceRemoved));
+            Assert.Equal(round, world.Log.Entries.Count(e => e.Action == ActivityAction.EvidenceRestored));
+        }
+    }
+
+    [Fact]
+    public async Task Undo_brings_back_expired_evidence_as_expired()
+    {
+        var world = new World();
+        var yesterday = DateOnly.FromDateTime(Monday).AddDays(-1);
+        var policy = Domain.Mappings.Evidence.ForLink(world.Portal.Id, "Access policy", "https://acme.test/", yesterday, world.AnnaId, UserRole.Admin, Monday.AddYears(-1));
+        world.Evidence.Evidence.Add(policy);
+        world.Linked(policy, "I.2(d)");
+        var id = world.Requirement("I.2(d)").Id;
+        await world.Links.UnlinkRequirementAsync(world.Portal.Id, policy.Id, id);
+
+        await world.Links.UndoUnlinkRequirementAsync(world.Portal.Id, policy.Id, id);
+
+        Assert.True(policy.IsActive);
+        Assert.Equal(yesterday, policy.ValidUntil);
+        Assert.Single(world.ActiveLinks(policy));
+    }
+
+    // The rejection stands, also for the requirement the evidence comes back to
+    [Theory]
+    [InlineData("I.2(a)")]
+    [InlineData("I.2(d)")]
+    public async Task Undo_leaves_a_rejected_suggestion_rejected(string code)
+    {
+        var world = new World();
+        var policy = world.AddEvidence("Access policy");
+        world.Linked(policy, "I.2(d)");
+        var rejected = world.Suggested(policy, code);
+        rejected.Reject(RejectionReason.NotRelevant, null, world.AnnaId, Monday, UserRole.Admin);
+        var id = world.Requirement("I.2(d)").Id;
+        await world.Links.UnlinkRequirementAsync(world.Portal.Id, policy.Id, id);
+
+        await world.Links.UndoUnlinkRequirementAsync(world.Portal.Id, policy.Id, id);
+
+        Assert.True(policy.IsActive);
+        Assert.Equal(SuggestionStatus.Rejected, rejected.Status);
+        Assert.Equal(RejectionReason.NotRelevant, rejected.RejectionReason);
+    }
+
+    // A changed form: evidence that was not removed by taking it off this requirement
+    [Theory]
+    [InlineData("removed on the Evidence tab")]
+    [InlineData("another requirement")]
+    [InlineData("taken off earlier, removed later")]
+    [InlineData("another project")]
+    [InlineData("unknown")]
+    public async Task Undo_finds_no_other_removed_evidence(string changed)
+    {
+        var world = new World();
+        var project = world.Portal.Id;
+        var (asked, other) = (world.Requirement("I.2(d)").Id, world.Requirement("I.2(a)").Id);
+        var policy = changed == "another project"
+            ? Domain.Mappings.Evidence.ForLink(Guid.NewGuid(), "Access policy", "https://acme.test/", null, world.AnnaId, UserRole.Admin, Monday)
+            : world.AddEvidence("Access policy");
+        switch (changed)
+        {
+            case "removed on the Evidence tab":
+                world.Linked(policy, "I.2(d)");
+                await world.Links.RemoveAsync(project, policy.Id);
+                break;
+            case "another requirement":
+                world.Linked(policy, "I.2(a)");
+                await world.Links.UnlinkRequirementAsync(project, policy.Id, other);
+                break;
+            case "taken off earlier, removed later":
+                world.Linked(policy, "I.2(d)");
+                world.Linked(policy, "I.2(a)");
+                await world.Links.UnlinkRequirementAsync(project, policy.Id, asked);
+                world.Clock.Now = Monday.AddSeconds(1);
+                await world.Links.UnlinkRequirementAsync(project, policy.Id, other);
+                break;
+            case "another project":
+                var link = EvidenceLink.Create(policy.ProjectId, policy.Id, asked, world.AnnaId, UserRole.Admin, Monday);
+                link.Remove(world.AnnaId, Monday);
+                policy.Remove(world.AnnaId, Monday);
+                world.Evidence.Evidence.Add(policy);
+                world.Evidence.Links.Add(link);
+                break;
+        }
+
+        var saves = world.UnitOfWork.Saves;
+        var error = await Assert.ThrowsAsync<DomainException>(
+            () => world.Links.UndoUnlinkRequirementAsync(project, changed == "unknown" ? Guid.NewGuid() : policy.Id, asked));
+
+        Assert.Equal("Evidence not found", error.Message);
+        Assert.Equal(changed == "unknown", policy.IsActive);
+        Assert.Equal(saves, world.UnitOfWork.Saves);
+    }
+
+    [Fact]
+    public async Task Undo_does_not_bring_back_evidence_from_the_organisation()
+    {
+        var world = new World();
+        var policy = world.AddOrganisationEvidence("Access control policy");
+        world.Linked(policy, "I.2(d)").Remove(world.AnnaId, Monday); // as the Documents page takes them off
+        policy.Remove(world.AnnaId, Monday);
+
+        var error = await Assert.ThrowsAsync<DomainException>(
+            () => world.Links.UndoUnlinkRequirementAsync(world.Portal.Id, policy.Id, world.Requirement("I.2(d)").Id));
+
+        Assert.Equal("This evidence comes from the organisation's documents; change it on the Documents page", error.Message);
+        Assert.False(policy.IsActive);
+    }
+
+    [Theory]
+    [InlineData("not applicable", "I.2(d) does not apply to the project")]
+    [InlineData("archived", "An archived project cannot be changed")]
+    public async Task Undo_follows_the_same_rules_as_linking(string change, string expected)
+    {
+        var world = new World();
+        var (policy, undo) = await RemovedWithItsLastLink(world);
+        if (change == "archived")
+        {
+            world.Portal.Archive(world.AnnaId, Monday);
+        }
+        else
+        {
+            world.NotApplicable("I.2(d)");
+        }
+
+        var error = await Assert.ThrowsAsync<DomainException>(undo);
+
+        Assert.Equal(expected, error.Message);
+        Assert.False(policy.IsActive);
+    }
+
+    [Fact]
+    public async Task Undo_needs_a_requirement_the_project_follows()
+    {
+        var world = new World();
+        var (policy, _) = await RemovedWithItsLastLink(world);
+
+        var error = await Assert.ThrowsAsync<DomainException>(
+            () => world.Links.UndoUnlinkRequirementAsync(world.Portal.Id, policy.Id, world.Requirement("O-1").Id));
+
+        Assert.Equal(ProjectEvidenceLinks.NotInProject, error.Message);
+        Assert.False(policy.IsActive);
+    }
+
+    [Fact]
+    public async Task Undo_needs_the_permission_to_link()
+    {
+        var world = new World(signedIn: Ole);
+        var policy = world.AddEvidence("Access policy");
+        world.Linked(policy, "I.2(d)").Remove(world.AnnaId, Monday);
+        policy.Remove(world.AnnaId, Monday);
+
+        var error = await Assert.ThrowsAsync<DomainException>(
+            () => world.Links.UndoUnlinkRequirementAsync(world.Portal.Id, policy.Id, world.Requirement("I.2(d)").Id));
+
+        Assert.Equal("Your role does not allow this", error.Message);
+        Assert.False(policy.IsActive);
     }
 
     // ---------------------------------------------------------- Q14: who may change the links, and of which project

@@ -632,11 +632,21 @@ namespace ComplianceTracker.Web.Controllers
         {
             await _compliance.RemoveEvidenceAsync(projectId, evidenceId, requirementId, cancellationToken);
             // US-174 R1: no question before, an Undo after; the filter adds the page it was made on (US-228 R5)
-            return Done(undo: new ProjectUndo("Removed the evidence from the requirement", "Projects", nameof(LinkExistingEvidence), new()
+            return Done(undo: new ProjectUndo("Removed the evidence from the requirement", "Projects", nameof(UndoRemoveEvidence), new()
             {
                 ["projectId"] = projectId.ToString(), ["requirementId"] = requirementId.ToString(), ["evidenceId"] = evidenceId.ToString(),
                 ["sub"] = sub ?? ""
             }));
+        }
+
+        // POST /Projects/UndoRemoveEvidence: US-174 R1, also when the evidence went with its last link
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [ProjectAction(ProjectTabs.Compliance, SubFrom = "sub")]
+        public async Task<IActionResult> UndoRemoveEvidence(Guid projectId, Guid requirementId, Guid evidenceId, string? sub, CancellationToken cancellationToken)
+        {
+            await _compliance.UndoRemoveEvidenceAsync(projectId, evidenceId, requirementId, cancellationToken);
+            return Done();
         }
 
         // POST /Projects/LinkExistingEvidence: US-059, "Pick existing evidence" on a Compliance tab row

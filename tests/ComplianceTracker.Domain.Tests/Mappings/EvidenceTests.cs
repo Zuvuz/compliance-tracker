@@ -179,4 +179,57 @@ public class EvidenceTests
         // Act and Assert
         Assert.Throws<DomainException>(() => evidence.Remove(Anna, At));
     }
+
+    // ---------------------------------------------------------- Undo of a removal (US-174 R1)
+
+    [Fact]
+    public void Restored_evidence_is_active_with_everything_it_had()
+    {
+        // Arrange
+        var file = EvidenceFile.Create("policy.pdf", Pdf());
+        var evidence = Evidence.ForFile(Project, "Policy", file, new DateOnly(2027, 1, 1), Anna, UserRole.Developer, At);
+        evidence.Remove(Guid.NewGuid(), At.AddHours(1));
+
+        // Act
+        evidence.Restore();
+
+        // Assert
+        Assert.True(evidence.IsActive);
+        Assert.Null(evidence.RemovedById);
+        Assert.Null(evidence.RemovedAt);
+        Assert.Equal(("Policy", "policy.pdf", file.Sha256), (evidence.Title, evidence.FileName, evidence.Sha256));
+        Assert.Equal(new DateOnly(2027, 1, 1), evidence.ValidUntil);
+        Assert.Equal((Anna, UserRole.Developer, At), (evidence.AddedById, evidence.AddedRole, evidence.AddedAt));
+    }
+
+    [Fact]
+    public void Evidence_that_is_not_removed_cannot_be_restored()
+    {
+        // Act and Assert
+        Assert.Equal("The evidence is not removed", Assert.Throws<DomainException>(() => Link().Restore()).Message);
+    }
+
+    [Fact]
+    public void Evidence_was_removed_with_a_link_of_its_own_by_the_same_person_at_the_same_moment()
+    {
+        // Arrange
+        var evidence = Link();
+        EvidenceLink Removed(Guid evidenceId, Guid by, DateTime at)
+        {
+            var link = EvidenceLink.Create(Project, evidenceId, Guid.NewGuid(), Anna, UserRole.Developer, At);
+            link.Remove(by, at);
+            return link;
+        }
+
+        var together = Removed(evidence.Id, Anna, At);
+        Assert.False(evidence.WasRemovedWith(together)); // not removed yet
+        evidence.Remove(Anna, At);
+
+        // Act and Assert
+        Assert.True(evidence.WasRemovedWith(together));
+        Assert.False(evidence.WasRemovedWith(Removed(evidence.Id, Anna, At.AddSeconds(-1))));
+        Assert.False(evidence.WasRemovedWith(Removed(evidence.Id, Guid.NewGuid(), At)));
+        Assert.False(evidence.WasRemovedWith(Removed(Guid.NewGuid(), Anna, At)));
+        Assert.False(evidence.WasRemovedWith(EvidenceLink.Create(Project, evidence.Id, Guid.NewGuid(), Anna, UserRole.Developer, At)));
+    }
 }

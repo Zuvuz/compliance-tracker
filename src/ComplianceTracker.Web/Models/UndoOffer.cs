@@ -1,16 +1,18 @@
 using System.Text.Json;
+using ComplianceTracker.Application.Compliance;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 
 namespace ComplianceTracker.Web.Models
 {
     // US-174: after a small removal, the message says "Removed … · Undo" for 2 minutes (R1). Undo sends the same form as
     // making the link the normal way (the same permission and log), so it can never do more than the member may do (R2).
+    // Only evidence that went with its last link has an Undo of its own, which brings the evidence back too.
     // Only the member who removed it sees the button: the offer is in their own TempData. After 2 minutes the button is
     // gone, and the link is made again the normal way (R4).
     public sealed record UndoOffer(string Text, string Controller, string Action, Dictionary<string, string> Fields, DateTime UntilUtc)
     {
         public const string Key = "Undo";
-        public static readonly TimeSpan Window = TimeSpan.FromMinutes(2);
+        public static readonly TimeSpan Window = ProjectEvidenceLinks.UndoWindow;
 
         public bool IsOpen(DateTime nowUtc) => nowUtc < UntilUtc;
 

@@ -479,6 +479,10 @@ namespace ComplianceTracker.Domain.ActivityLog
         AccessLogTurnedOff,
 
         // US-219 R6: visits older than the retention period were deleted (Details has the count). Logged by the system.
-        AccessLogCleanedUp
+        AccessLogCleanedUp,
+
+        // US-174: Undo brought back evidence that was removed with its last link, linked to the same requirement.
+        // SubjectId points at the project; Details holds e.g. "I.2(d): PR 42".
+        EvidenceRestored
     }
 }

@@ -38,6 +38,9 @@ namespace ComplianceTracker.Specs.StepDefinitions
         [When("I link the evidence {string} on the Link page")]
         public Task WhenILinkTheEvidence(string title) => SendAsync(Item("link-evidence", title, "other"), "form.link-link");
 
+        [When("I unlink the evidence {string} on the Link page")]
+        public Task WhenIUnlinkTheEvidence(string title) => SendAsync(Item("link-evidence", title, "linked"), "form.link-unlink");
+
         [When("I click \"Link\" on the suggested product requirement {string}")]
         public Task WhenIClickLinkOnTheSuggestion(string title) => SendAsync(Item("link-stories", title, "suggested"), "form.link-approve");
 

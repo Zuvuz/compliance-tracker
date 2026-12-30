@@ -204,6 +204,23 @@ namespace ComplianceTracker.Domain.Mappings
             RemovedAt = at;
         }
 
+        // US-174 R1: this link was its last one, so the evidence was removed together with it (same person, same moment).
+        // Evidence removed by itself on the Evidence tab keeps its links, so it was not removed with any of them.
+        public bool WasRemovedWith(EvidenceLink link)
+            => !IsActive && link.EvidenceId == Id && link.RemovedAt == RemovedAt && link.RemovedById == RemovedById;
+
+        // US-174 R1: Undo of the removal. Everything else about it is as before; the activity log keeps the removal.
+        public void Restore()
+        {
+            if (IsActive)
+            {
+                throw new DomainException("The evidence is not removed");
+            }
+
+            RemovedById = null;
+            RemovedAt = null;
+        }
+
         private static Evidence New(
             Guid projectId, string title, DateOnly? validUntil, Guid addedById, UserRole? role, DateTime at)
         {

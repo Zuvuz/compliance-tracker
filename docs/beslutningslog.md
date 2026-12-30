@@ -2905,6 +2905,18 @@ Beslutninger truffet under arbejdet med [domænemodellen](domaenemodel.md). Hver
   - registeret i Application, fordi slugs og partials hører til Web
   - at lade loaderne skrive besøget i adgangsloggen
 
+### B184 – Fortryd henter evidens tilbage (US-174)
+
+- **Beslutning:**
+  - **Fjernet med sit sidste link:** Fortryd gør evidensen aktiv igen og linker den til samme krav. Fil, titel, datoer og hvem der tilføjede den, er uændret. Loggen viser både fjernelsen og `EvidenceRestored`, og det gamle link bliver i historikken.
+  - **Kun den fjernelse, knappen handler om:** evidensen skal være fjernet sammen med linket til netop det krav, af samme person og i samme øjeblik, og inden for de 2 minutter, knappen vises. Serveren tjekker det selv, så en ændret formular ikke kan hente anden fjernet evidens tilbage.
+  - **Samme adgang som at linke:** `LinkWork` i et åbent projekt. En kollega kan derfor fortryde inden for de 2 minutter, og det logges i kollegaens navn.
+  - **AI-forslag:** de ventende forslag, der blev erstattet ved fjernelsen, kommer ikke tilbage.
+- **Begrundelse:** knappen lovede at fortryde, men gav "Evidence not found", fordi evidensen selv var fjernet.
+- **Fravalgt:**
+  - at skjule knappen, når evidensen fjernes med sit sidste link
+  - at kunne hente al fjernet evidens tilbage uden tidsgrænse
+
 ## Spørgsmål til klassediagrammet
 
 Der er ingen åbne spørgsmål. De første spørgsmål fra oktober 2026 er besvaret sådan:

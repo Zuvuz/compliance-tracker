@@ -27,6 +27,15 @@ namespace ComplianceTracker.Infrastructure.Persistence.Repositories
         public Task<Evidence?> GetAsync(Guid projectId, Guid evidenceId, CancellationToken cancellationToken = default)
             => _db.Evidence.FirstOrDefaultAsync(e => e.Id == evidenceId && e.ProjectId == projectId && e.RemovedAt == null, cancellationToken);
 
+        // US-174
+        public Task<Evidence?> GetRemovedAsync(Guid projectId, Guid evidenceId, CancellationToken cancellationToken = default)
+            => _db.Evidence.FirstOrDefaultAsync(e => e.Id == evidenceId && e.ProjectId == projectId && e.RemovedAt != null, cancellationToken);
+
+        public async Task<IReadOnlyList<EvidenceLink>> ListRemovedLinksAsync(Guid projectId, Guid evidenceId, CancellationToken cancellationToken = default)
+            => await _db.EvidenceLinks
+                .Where(l => l.ProjectId == projectId && l.EvidenceId == evidenceId && l.RemovedAt != null)
+                .ToListAsync(cancellationToken);
+
         public async Task AddAsync(Evidence evidence, byte[]? content, CancellationToken cancellationToken = default)
         {
             await _db.Evidence.AddAsync(evidence, cancellationToken);

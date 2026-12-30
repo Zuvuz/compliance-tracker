@@ -14,7 +14,8 @@ namespace ComplianceTracker.Infrastructure.Persistence
         // It happens when two people save the same value at the same moment, after both passed the use case's own check.
         private static readonly Dictionary<string, string> UniqueMessages = new(StringComparer.Ordinal)
         {
-            ["IX_Organizations_Cvr"] = "CVR already in use"
+            ["IX_Organizations_Cvr"] = "CVR already in use",
+            ["IX_EvidenceLinks_EvidenceId_RequirementId"] = "The evidence is already linked to the requirement" // US-174: Undo pressed twice at once
         };
 
         private readonly ComplianceTrackerDbContext _db;
