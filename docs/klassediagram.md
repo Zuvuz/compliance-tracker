@@ -1685,6 +1685,8 @@ classDiagram
     +CarryTo(requirementId: Guid) Evidence
     +IsExpiredOn(today: DateOnly) bool
     +Remove(userId: Guid, at: DateTime)
+    +WasRemovedWith(link: EvidenceLink) bool
+    +Restore()
   }
   class EvidenceFile {
     <<value object>>

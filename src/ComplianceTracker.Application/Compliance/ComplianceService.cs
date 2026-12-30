@@ -46,6 +46,10 @@ namespace ComplianceTracker.Application.Compliance
 
         Task<Evidence?> GetAsync(Guid projectId, Guid evidenceId, CancellationToken cancellationToken = default);
 
+        // US-174: evidence of the project that is removed, and its links that are removed (Undo)
+        Task<Evidence?> GetRemovedAsync(Guid projectId, Guid evidenceId, CancellationToken cancellationToken = default);
+        Task<IReadOnlyList<EvidenceLink>> ListRemovedLinksAsync(Guid projectId, Guid evidenceId, CancellationToken cancellationToken = default);
+
         // content: the file's bytes, or null for a link
         Task AddAsync(Evidence evidence, byte[]? content, CancellationToken cancellationToken = default);
 
@@ -312,6 +316,10 @@ namespace ComplianceTracker.Application.Compliance
         // US-059: the cross on a Compliance tab row takes the evidence off that requirement (US-240: ProjectEvidenceLinks)
         public Task RemoveEvidenceAsync(Guid projectId, Guid evidenceId, Guid requirementId, CancellationToken cancellationToken = default)
             => _evidenceLinks.UnlinkRequirementAsync(projectId, evidenceId, requirementId, cancellationToken);
+
+        // US-174: Undo of that; the evidence comes back too when it went with its last link (ProjectEvidenceLinks)
+        public Task UndoRemoveEvidenceAsync(Guid projectId, Guid evidenceId, Guid requirementId, CancellationToken cancellationToken = default)
+            => _evidenceLinks.UndoUnlinkRequirementAsync(projectId, evidenceId, requirementId, cancellationToken);
 
         // US-059: "Pick existing evidence" on a Compliance tab row (US-240: ProjectEvidenceLinks)
         public Task LinkExistingEvidenceAsync(Guid projectId, Guid requirementId, Guid evidenceId, CancellationToken cancellationToken = default)

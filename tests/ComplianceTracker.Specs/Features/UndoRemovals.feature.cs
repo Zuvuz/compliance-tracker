@@ -138,7 +138,7 @@ namespace ComplianceTracker.Specs.Features
         
         private static global::Reqnroll.Formatters.RuntimeSupport.FeatureLevelCucumberMessages InitializeCucumberMessages()
         {
-            return new global::Reqnroll.Formatters.RuntimeSupport.FeatureLevelCucumberMessages("Features/UndoRemovals.feature.ndjson", 6);
+            return new global::Reqnroll.Formatters.RuntimeSupport.FeatureLevelCucumberMessages("Features/UndoRemovals.feature.ndjson", 13);
         }
         
         async global::System.Threading.Tasks.Task global::Xunit.IAsyncLifetime.InitializeAsync()
@@ -266,22 +266,22 @@ namespace ComplianceTracker.Specs.Features
             await this.ScenarioCleanupAsync();
         }
         
-        [global::Xunit.SkippableFactAttribute(DisplayName="After 2 minutes the Undo is gone")]
+        [global::Xunit.SkippableFactAttribute(DisplayName="Evidence removed with its last requirement comes back with Undo")]
         [global::Xunit.TraitAttribute("FeatureTitle", "Undo instead of \"Are you sure?\" for small removals")]
-        [global::Xunit.TraitAttribute("Description", "After 2 minutes the Undo is gone")]
+        [global::Xunit.TraitAttribute("Description", "Evidence removed with its last requirement comes back with Undo")]
         [global::Xunit.TraitAttribute("Category", "US-174")]
         [global::Xunit.TraitAttribute("Category", "integration")]
-        public async global::System.Threading.Tasks.Task After2MinutesTheUndoIsGone()
+        public async global::System.Threading.Tasks.Task EvidenceRemovedWithItsLastRequirementComesBackWithUndo()
         {
             string[] tagsOfScenario = new string[] {
                     "US-174",
                     "integration"};
             global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
             string pickleIndex = "2";
-            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("After 2 minutes the Undo is gone", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Evidence removed with its last requirement comes back with Undo", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
             string[] tagsOfRule = ((string[])(null));
             global::Reqnroll.RuleInfo ruleInfo = null;
-#line 37
+#line 38
   this.ScenarioInitialize(scenarioInfo, ruleInfo);
 #line hidden
             if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
@@ -294,16 +294,416 @@ namespace ComplianceTracker.Specs.Features
 #line 7
   await this.FeatureBackgroundAsync();
 #line hidden
-#line 38
-    await testRunner.WhenAsync("I remove the link between \"[US-004] Sign in\" and \"I.2(d)\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
-#line hidden
 #line 39
-    await testRunner.AndAsync("the time is \"2026-11-17T09:03:00Z\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+    await testRunner.GivenAsync("I have added the evidence \"Access policy\" with the file \"policy.pdf\" to \"I.2(d)\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
 #line hidden
 #line 40
-    await testRunner.AndAsync("I open the \"CRA\" sub-tab of \"Acme Portal\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+    await testRunner.WhenAsync("I remove the evidence \"Access policy\" from \"I.2(d)\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
 #line 41
+    await testRunner.ThenAsync("the message says \"Removed the evidence from the requirement\" and offers Undo", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 42
+    await testRunner.AndAsync("the removed evidence \"Access policy\" is still stored", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 43
+    await testRunner.WhenAsync("I press Undo", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 44
+    await testRunner.ThenAsync("the row \"I.2(d)\" shows the evidence \"Access policy\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 45
+    await testRunner.AndAsync("the file of \"Access policy\" can be downloaded unchanged", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 46
+    await testRunner.AndAsync("the activity log has \"EvidenceRemoved\" saying \"I.2(d): Access policy\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 47
+    await testRunner.AndAsync("the activity log has \"EvidenceRestored\" saying \"I.2(d): Access policy\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [global::Xunit.SkippableFactAttribute(DisplayName="Undo pressed twice brings the evidence back once")]
+        [global::Xunit.TraitAttribute("FeatureTitle", "Undo instead of \"Are you sure?\" for small removals")]
+        [global::Xunit.TraitAttribute("Description", "Undo pressed twice brings the evidence back once")]
+        [global::Xunit.TraitAttribute("Category", "US-174")]
+        [global::Xunit.TraitAttribute("Category", "integration")]
+        public async global::System.Threading.Tasks.Task UndoPressedTwiceBringsTheEvidenceBackOnce()
+        {
+            string[] tagsOfScenario = new string[] {
+                    "US-174",
+                    "integration"};
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            string pickleIndex = "3";
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Undo pressed twice brings the evidence back once", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
+            string[] tagsOfRule = ((string[])(null));
+            global::Reqnroll.RuleInfo ruleInfo = null;
+#line 50
+  this.ScenarioInitialize(scenarioInfo, ruleInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                await testRunner.SkipScenarioAsync();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 7
+  await this.FeatureBackgroundAsync();
+#line hidden
+#line 51
+    await testRunner.GivenAsync("I have added the evidence \"Access policy\" with the file \"policy.pdf\" to \"I.2(d)\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line hidden
+#line 52
+    await testRunner.WhenAsync("I remove the evidence \"Access policy\" from \"I.2(d)\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 53
+    await testRunner.AndAsync("I press Undo twice", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 54
+    await testRunner.ThenAsync("I see the error \"Access policy is already linked to I.2(d)\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 55
+    await testRunner.AndAsync("the evidence \"Access policy\" has one link, to \"I.2(d)\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [global::Xunit.SkippableFactAttribute(DisplayName="Undo pressed in two tabs at the same moment brings the evidence back once")]
+        [global::Xunit.TraitAttribute("FeatureTitle", "Undo instead of \"Are you sure?\" for small removals")]
+        [global::Xunit.TraitAttribute("Description", "Undo pressed in two tabs at the same moment brings the evidence back once")]
+        [global::Xunit.TraitAttribute("Category", "US-174")]
+        [global::Xunit.TraitAttribute("Category", "iso27001-A.8.28")]
+        [global::Xunit.TraitAttribute("Category", "integration")]
+        public async global::System.Threading.Tasks.Task UndoPressedInTwoTabsAtTheSameMomentBringsTheEvidenceBackOnce()
+        {
+            string[] tagsOfScenario = new string[] {
+                    "US-174",
+                    "iso27001-A.8.28",
+                    "integration"};
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            string pickleIndex = "4";
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Undo pressed in two tabs at the same moment brings the evidence back once", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
+            string[] tagsOfRule = ((string[])(null));
+            global::Reqnroll.RuleInfo ruleInfo = null;
+#line 59
+  this.ScenarioInitialize(scenarioInfo, ruleInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                await testRunner.SkipScenarioAsync();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 7
+  await this.FeatureBackgroundAsync();
+#line hidden
+#line 60
+    await testRunner.GivenAsync("I have added the evidence \"Access policy\" with the file \"policy.pdf\" to \"I.2(d)\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line hidden
+#line 61
+    await testRunner.WhenAsync("I remove the evidence \"Access policy\" from \"I.2(d)\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 62
+    await testRunner.AndAsync("I press Undo at the same moment as in another tab", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 63
+    await testRunner.ThenAsync("I see the error \"The evidence is already linked to the requirement\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 64
+    await testRunner.AndAsync("the evidence \"Access policy\" has one link, to \"I.2(d)\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 65
+    await testRunner.AndAsync("there is exactly one \"EvidenceRestored\" log entry", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [global::Xunit.SkippableFactAttribute(DisplayName="Undo on the requirement\'s page returns to it, also the second time")]
+        [global::Xunit.TraitAttribute("FeatureTitle", "Undo instead of \"Are you sure?\" for small removals")]
+        [global::Xunit.TraitAttribute("Description", "Undo on the requirement\'s page returns to it, also the second time")]
+        [global::Xunit.TraitAttribute("Category", "US-174")]
+        [global::Xunit.TraitAttribute("Category", "US-228")]
+        [global::Xunit.TraitAttribute("Category", "integration")]
+        public async global::System.Threading.Tasks.Task UndoOnTheRequirementsPageReturnsToItAlsoTheSecondTime()
+        {
+            string[] tagsOfScenario = new string[] {
+                    "US-174",
+                    "US-228",
+                    "integration"};
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            string pickleIndex = "5";
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Undo on the requirement\'s page returns to it, also the second time", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
+            string[] tagsOfRule = ((string[])(null));
+            global::Reqnroll.RuleInfo ruleInfo = null;
+#line 68
+  this.ScenarioInitialize(scenarioInfo, ruleInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                await testRunner.SkipScenarioAsync();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 7
+  await this.FeatureBackgroundAsync();
+#line hidden
+#line 69
+    await testRunner.GivenAsync("I have added the evidence \"Access policy\" with the file \"policy.pdf\" to \"I.2(d)\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line hidden
+#line 70
+    await testRunner.WhenAsync("I remove the evidence \"Access policy\" from \"I.2(d)\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 71
+    await testRunner.AndAsync("I press Undo", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 72
+    await testRunner.ThenAsync("I am on the page of \"I.2(d)\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 73
+    await testRunner.WhenAsync("I remove the evidence \"Access policy\" from \"I.2(d)\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 74
+    await testRunner.AndAsync("I press Undo", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 75
+    await testRunner.ThenAsync("I am on the page of \"I.2(d)\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 76
+    await testRunner.AndAsync("the row \"I.2(d)\" shows the evidence \"Access policy\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 77
+    await testRunner.AndAsync("the evidence \"Access policy\" has one link, to \"I.2(d)\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [global::Xunit.SkippableFactAttribute(DisplayName="Undo on the Link page returns to it with the same requirement and filter")]
+        [global::Xunit.TraitAttribute("FeatureTitle", "Undo instead of \"Are you sure?\" for small removals")]
+        [global::Xunit.TraitAttribute("Description", "Undo on the Link page returns to it with the same requirement and filter")]
+        [global::Xunit.TraitAttribute("Category", "US-174")]
+        [global::Xunit.TraitAttribute("Category", "US-228")]
+        [global::Xunit.TraitAttribute("Category", "integration")]
+        public async global::System.Threading.Tasks.Task UndoOnTheLinkPageReturnsToItWithTheSameRequirementAndFilter()
+        {
+            string[] tagsOfScenario = new string[] {
+                    "US-174",
+                    "US-228",
+                    "integration"};
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            string pickleIndex = "6";
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Undo on the Link page returns to it with the same requirement and filter", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
+            string[] tagsOfRule = ((string[])(null));
+            global::Reqnroll.RuleInfo ruleInfo = null;
+#line 80
+  this.ScenarioInitialize(scenarioInfo, ruleInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                await testRunner.SkipScenarioAsync();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 7
+  await this.FeatureBackgroundAsync();
+#line hidden
+#line 81
+    await testRunner.GivenAsync("I have added the evidence \"Access policy\" with the file \"policy.pdf\" to \"I.2(d)\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line hidden
+#line 82
+    await testRunner.WhenAsync("I open the Link page of \"Acme Portal\" and choose \"I.2(d)\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 83
+    await testRunner.AndAsync("I unlink the evidence \"Access policy\" on the Link page", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 84
+    await testRunner.ThenAsync("the message says \"Removed the evidence from the requirement\" and offers Undo", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 85
+    await testRunner.AndAsync("the removed evidence \"Access policy\" is still stored", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 86
+    await testRunner.WhenAsync("I press Undo", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 87
+    await testRunner.ThenAsync("the Link page still has \"I.2(d)\" chosen", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 88
+    await testRunner.AndAsync("the Link page\'s filter \"all\" is chosen", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 89
+    await testRunner.AndAsync("the evidence column shows \"Access policy\" as \"linked\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [global::Xunit.SkippableFactAttribute(DisplayName="Another organisation cannot bring the evidence back")]
+        [global::Xunit.TraitAttribute("FeatureTitle", "Undo instead of \"Are you sure?\" for small removals")]
+        [global::Xunit.TraitAttribute("Description", "Another organisation cannot bring the evidence back")]
+        [global::Xunit.TraitAttribute("Category", "US-174")]
+        [global::Xunit.TraitAttribute("Category", "US-086")]
+        [global::Xunit.TraitAttribute("Category", "iso27001-A.5.15")]
+        [global::Xunit.TraitAttribute("Category", "integration")]
+        public async global::System.Threading.Tasks.Task AnotherOrganisationCannotBringTheEvidenceBack()
+        {
+            string[] tagsOfScenario = new string[] {
+                    "US-174",
+                    "US-086",
+                    "iso27001-A.5.15",
+                    "integration"};
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            string pickleIndex = "7";
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Another organisation cannot bring the evidence back", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
+            string[] tagsOfRule = ((string[])(null));
+            global::Reqnroll.RuleInfo ruleInfo = null;
+#line 92
+  this.ScenarioInitialize(scenarioInfo, ruleInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                await testRunner.SkipScenarioAsync();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 7
+  await this.FeatureBackgroundAsync();
+#line hidden
+#line 93
+    await testRunner.GivenAsync("\"Bo\" has created the organisation \"Beta ApS\" with the project \"Beta Portal\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line hidden
+#line 94
+    await testRunner.AndAsync("I am signed in as \"Bo\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 95
+    await testRunner.AndAsync("\"CRA – Regulation (EU) 2024/2847\" is switched on", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 96
+    await testRunner.AndAsync("\"Beta Portal\" uses \"CRA – Regulation (EU) 2024/2847\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 97
+    await testRunner.AndAsync("I am signed in as \"Anna\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 98
+    await testRunner.AndAsync("I have added the evidence \"Access policy\" with the file \"policy.pdf\" to \"I.2(d)\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 99
+    await testRunner.WhenAsync("I remove the evidence \"Access policy\" from \"I.2(d)\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 100
+    await testRunner.AndAsync("\"Bo\" sends my Undo for the project \"Beta Portal\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 101
+    await testRunner.ThenAsync("I see the error \"Evidence not found\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 102
+    await testRunner.AndAsync("the removed evidence \"Access policy\" is still stored", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [global::Xunit.SkippableFactAttribute(DisplayName="Another organisation cannot use the Undo of this project")]
+        [global::Xunit.TraitAttribute("FeatureTitle", "Undo instead of \"Are you sure?\" for small removals")]
+        [global::Xunit.TraitAttribute("Description", "Another organisation cannot use the Undo of this project")]
+        [global::Xunit.TraitAttribute("Category", "US-174")]
+        [global::Xunit.TraitAttribute("Category", "US-086")]
+        [global::Xunit.TraitAttribute("Category", "iso27001-A.5.15")]
+        [global::Xunit.TraitAttribute("Category", "integration")]
+        public async global::System.Threading.Tasks.Task AnotherOrganisationCannotUseTheUndoOfThisProject()
+        {
+            string[] tagsOfScenario = new string[] {
+                    "US-174",
+                    "US-086",
+                    "iso27001-A.5.15",
+                    "integration"};
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            string pickleIndex = "8";
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Another organisation cannot use the Undo of this project", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
+            string[] tagsOfRule = ((string[])(null));
+            global::Reqnroll.RuleInfo ruleInfo = null;
+#line 105
+  this.ScenarioInitialize(scenarioInfo, ruleInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                await testRunner.SkipScenarioAsync();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 7
+  await this.FeatureBackgroundAsync();
+#line hidden
+#line 106
+    await testRunner.GivenAsync("\"Bo\" has created the organisation \"Beta ApS\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line hidden
+#line 107
+    await testRunner.AndAsync("I have added the evidence \"Access policy\" with the file \"policy.pdf\" to \"I.2(d)\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 108
+    await testRunner.WhenAsync("I remove the evidence \"Access policy\" from \"I.2(d)\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 109
+    await testRunner.AndAsync("\"Bo\" sends my Undo for the project \"Acme Portal\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 110
+    await testRunner.ThenAsync("the page is not found", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 111
+    await testRunner.AndAsync("the removed evidence \"Access policy\" is still stored", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [global::Xunit.SkippableFactAttribute(DisplayName="After 2 minutes the Undo is gone")]
+        [global::Xunit.TraitAttribute("FeatureTitle", "Undo instead of \"Are you sure?\" for small removals")]
+        [global::Xunit.TraitAttribute("Description", "After 2 minutes the Undo is gone")]
+        [global::Xunit.TraitAttribute("Category", "US-174")]
+        [global::Xunit.TraitAttribute("Category", "integration")]
+        public async global::System.Threading.Tasks.Task After2MinutesTheUndoIsGone()
+        {
+            string[] tagsOfScenario = new string[] {
+                    "US-174",
+                    "integration"};
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            string pickleIndex = "9";
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("After 2 minutes the Undo is gone", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
+            string[] tagsOfRule = ((string[])(null));
+            global::Reqnroll.RuleInfo ruleInfo = null;
+#line 114
+  this.ScenarioInitialize(scenarioInfo, ruleInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                await testRunner.SkipScenarioAsync();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 7
+  await this.FeatureBackgroundAsync();
+#line hidden
+#line 115
+    await testRunner.WhenAsync("I remove the link between \"[US-004] Sign in\" and \"I.2(d)\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 116
+    await testRunner.AndAsync("the time is \"2026-11-17T09:03:00Z\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 117
+    await testRunner.AndAsync("I open the \"CRA\" sub-tab of \"Acme Portal\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 118
     await testRunner.ThenAsync("no Undo is offered", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
             }
@@ -321,11 +721,11 @@ namespace ComplianceTracker.Specs.Features
                     "US-174",
                     "integration"};
             global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
-            string pickleIndex = "3";
+            string pickleIndex = "10";
             global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("A small removal asks nothing first", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
             string[] tagsOfRule = ((string[])(null));
             global::Reqnroll.RuleInfo ruleInfo = null;
-#line 44
+#line 121
   this.ScenarioInitialize(scenarioInfo, ruleInfo);
 #line hidden
             if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
@@ -338,10 +738,10 @@ namespace ComplianceTracker.Specs.Features
 #line 7
   await this.FeatureBackgroundAsync();
 #line hidden
-#line 45
+#line 122
     await testRunner.WhenAsync("I open the requirement \"I.2(d)\" from the overview", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
 #line hidden
-#line 46
+#line 123
     await testRunner.ThenAsync("the form \"form.unlink-requirement\" asks nothing first", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
             }

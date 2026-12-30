@@ -523,7 +523,7 @@ Disse regler kan ikke udtrykkes med multipliciteter alene. De bliver til valider
 3. **Kun aktive versioner kan vælges**, og højst én version pr. framework pr. projekt og pr. organisation ad gangen.
 4. **Ingen organisation kan se en andens data** (B33, US-086). Revisoradgang giver kun læseadgang til ét projekt i en periode.
 5. **AI'en foreslår, et menneske beslutter.** Et AI-forslag ændrer intet, før en person med rettigheden godkender det. Tekster skrevet af AI markeres, indtil en person har accepteret dem (AI Act art. 50).
-6. **Evidens** hører til projektet og kobles til krav og stories. En organisations dokumenter kan bruges som evidens i alle projekter, hvor kravet opfyldes af organisationen.
+6. **Evidens** hører til projektet og kobles til krav og stories. En organisations dokumenter kan bruges som evidens i alle projekter, hvor kravet opfyldes af organisationen. Fjernes evidensen sammen med sin sidste kobling til et krav, kan det fortrydes i 2 minutter; så er den aktiv igen og koblet til samme krav (US-174).
 7. **Historik bevares.** Koblinger, evidens, risici og frameworkvalg slettes aldrig, men fjernes eller lukkes. Klassifikationer, gapsvar og placeringer erstattes af en ny række.
 8. **Logposter** oprettes for alle ændringer og kan aldrig ændres eller slettes.
 9. **En låst rapport ændres aldrig.** En ny version er et nyt snapshot.
