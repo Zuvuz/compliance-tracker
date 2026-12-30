@@ -7,9 +7,15 @@ namespace ComplianceTracker.Specs.Support
     public sealed class ScenarioClock : TimeProvider
     {
         private DateTimeOffset? _fixedTime;
+        private TimeZoneInfo? _timeZone;
 
         public void SetUtcNow(DateTimeOffset time) => _fixedTime = time;
 
         public override DateTimeOffset GetUtcNow() => _fixedTime ?? base.GetUtcNow();
+
+        // US-247 R1: the installation's time zone; the machine's until a step sets it
+        public void SetLocalTimeZone(TimeZoneInfo zone) => _timeZone = zone;
+
+        public override TimeZoneInfo LocalTimeZone => _timeZone ?? base.LocalTimeZone;
     }
 }

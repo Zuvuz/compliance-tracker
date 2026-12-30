@@ -21,6 +21,11 @@ namespace ComplianceTracker.Specs.StepDefinitions
         public void GivenTheTimeIs(string time)
             => _clock.SetUtcNow(Parse(time));
 
+        // US-247 R1: an IANA name, e.g. "Pacific/Auckland"
+        [Given("the installation's time zone is {string}")]
+        public void GivenTheInstallationsTimeZoneIs(string timeZone)
+            => _clock.SetLocalTimeZone(TimeZoneInfo.FindSystemTimeZoneById(timeZone));
+
         public static DateTimeOffset Parse(string time)
             => DateTimeOffset.Parse(time, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal);
     }

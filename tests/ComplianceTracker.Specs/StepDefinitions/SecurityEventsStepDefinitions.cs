@@ -1,4 +1,5 @@
 using AngleSharp.Dom;
+using ComplianceTracker.Domain.Security;
 using ComplianceTracker.Specs.Support;
 using Microsoft.EntityFrameworkCore;
 using System.Globalization;
@@ -14,6 +15,9 @@ namespace ComplianceTracker.Specs.StepDefinitions
 
         private readonly WebScenario _web;
 
+        // US-247: what the form answered to a typed time, so a missing event is explained
+        private string _formErrors = "";
+
         public SecurityEventsStepDefinitions(WebScenario web)
         {
             _web = web;
@@ -26,6 +30,11 @@ namespace ComplianceTracker.Specs.StepDefinitions
         [When("I record the actively exploited vulnerability {string} for {string}, aware since {string}")]
         public Task WhenIRecordAVulnerability(string title, string project, string awareAt)
             => RecordAsync(project, "ActivelyExploitedVulnerability", title, awareAt);
+
+        // US-247 R3: the time is sent exactly as typed, "dd-MM-yyyy HH:mm" on the user's own clock. It may be refused.
+        [When("I type that I became aware of the exploited vulnerability {string} in {string} at {string}")]
+        public async Task WhenITypeThatIBecameAware(string title, string project, string typed)
+            => _formErrors = await SendAsync(project, "ActivelyExploitedVulnerability", title, Typed(typed));
 
         [Given("I have recorded the severe incident {string} for {string}, aware since {string}")]
         public Task GivenIRecordedAnIncident(string title, string project, string awareAt)
@@ -71,6 +80,26 @@ namespace ComplianceTracker.Specs.StepDefinitions
                 Report(title, report).QuerySelector(".report-due")!.TextContent.Trim());
         }
 
+        // US-247 R2: the text on the page, written out in the scenario and never converted here
+        [Then("the {string} for {string} is shown as due {string}")]
+        public async Task ThenTheReportIsShownAsDue(string report, string title, string due)
+        {
+            await OpenAsync();
+            Assert.True(_web.Page!.QuerySelectorAll(".security-event").Any(e => e.GetAttribute("data-title") == title), NotRecorded(title));
+            Assert.Equal(due, Report(title, report).QuerySelector(".report-due")!.TextContent.Trim());
+        }
+
+        // US-247 R3, R4: the deadline follows from the stored time, so it is read from the database and not from the page
+        [Then("the {string} for {string} is stored as due {string}")]
+        public async Task ThenTheReportIsStoredAsDue(string report, string title, string dueUtc)
+        {
+            await using var db = _web.CreateDbContext();
+            var stored = await db.SecurityEvents.AsNoTracking().SingleOrDefaultAsync(e => e.Title == title);
+            Assert.True(stored is not null, NotRecorded(title));
+            var kind = Enum.GetValues<SecurityReportKind>().Single(k => SecurityReportNames.Title(k) == report);
+            Assert.Equal(ClockStepDefinitions.Parse(dueUtc).UtcDateTime, stored!.DueAt(kind));
+        }
+
         [Then("the {string} for {string} is not due yet")]
         public async Task ThenTheReportIsNotDueYet(string report, string title)
         {
@@ -99,17 +128,27 @@ namespace ComplianceTracker.Specs.StepDefinitions
 
         private async Task RecordAsync(string project, string kind, string title, string awareAtUtc)
         {
+            var errors = await SendAsync(project, kind, title, Local(awareAtUtc));
+            Assert.True(errors.Length == 0, errors);
+        }
+
+        // Sends the form with the time as it stands in the field, and returns the errors it was answered with
+        private async Task<string> SendAsync(string project, string kind, string title, DateTime awareAt)
+        {
             await OpenAsync(project);
             var form = _web.Page!.QuerySelector("#record-security-event")
                 ?? throw new Xunit.Sdk.XunitException("The tab has no form to record a security event.");
             var fields = HiddenFields(form);
             fields["kind"] = kind;
             fields["title"] = title;
-            fields["awareAt"] = Local(awareAtUtc).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+            fields["awareAt"] = awareAt.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
             await _web.PostFormAsync(form.GetAttribute("action")!, fields);
-            var errors = _web.Page!.QuerySelectorAll(".validation-summary-errors li").Select(e => e.TextContent.Trim()).ToList();
-            Assert.True(errors.Count == 0, string.Join(", ", errors));
+            return string.Join(", ", _web.Page!.QuerySelectorAll(".validation-summary-errors li").Select(e => e.TextContent.Trim()));
         }
+
+        private static DateTime Typed(string time) => DateTime.ParseExact(time, "dd-MM-yyyy HH:mm", CultureInfo.InvariantCulture);
+
+        private string NotRecorded(string title) => $"The security event '{title}' was not recorded. The form answered: '{_formErrors}'.";
 
         private static DateTime Local(string utc) => ClockStepDefinitions.Parse(utc).UtcDateTime.ToLocalTime();
 
