@@ -139,7 +139,7 @@ namespace ComplianceTracker.Application.Compliance
             }
 
             var (framework, row) = found;
-            var evidence = await _evidence.ForProjectAsync(projectId, compliance, cancellationToken);
+            var evidence = await _evidence.ForProjectAsync(projectId, cancellationToken);
             var risks = await _risks.ForProjectAsync(projectId, cancellationToken) ?? [];
             return new RequirementPageDto(
                 compliance,

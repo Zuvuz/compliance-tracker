@@ -144,7 +144,7 @@ namespace ComplianceTracker.Application.Reports
 
             // ------------------------------------------------------------ 3 (R3, R4)
             // US-194 R2, R3: where the product is in its life, what each phase's checklist says, and the phase changes
-            if (await _gates.LifecycleAsync(projectId, compliance.Frameworks, cancellationToken) is { } lifecycle)
+            if (await _gates.LifecycleAsync(projectId, cancellationToken) is { } lifecycle)
             {
                 string NameOf(Guid? id) => organization.Users.FirstOrDefault(u => u.Id == id)?.Name ?? "Unknown";
                 Add(DocumentBlockKind.Heading2, "Lifecycle and its checklists");

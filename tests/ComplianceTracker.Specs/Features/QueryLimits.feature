@@ -45,6 +45,8 @@ Feature: Each page has a limit on database queries
     # Frameworks tab, Suggestions and Security events get limits of their own: 11, 34 and 13.
     # US-233: the Scans and Product requirements tabs have their own loaders (Work items stays within 31). The Scans tab
     # gets a limit of its own: 34.
+    # US-238: the project's requirements are read once per request; the audit package's check read them in several of
+    # its parts: Reports check 68 -> 48.
     Then each page stays within its limit and does not grow with the data:
       | Page                  | Limit |
       | Home                  | 35    |
@@ -59,7 +61,7 @@ Feature: Each page has a limit on database queries
       | Work items            | 31    |
       | Scans                 | 34    |
       | Reports               | 31    |
-      | Reports check         | 68    |
+      | Reports check         | 48    |
       | Project activity      | 11    |
       | Frameworks tab        | 11    |
       | Suggestions           | 34    |

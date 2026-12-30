@@ -131,7 +131,7 @@ namespace ComplianceTracker.Application.Projects.Tabs
                 checklist,
                 // US-109 R9: only when something is finished, so a project without finished work makes no more queries
                 compliance.WorkItems.Any(w => w.IsFinished)
-                    ? (await _done.AuditAsync(projectId, cancellationToken, compliance))?.FinishedNotMeeting ?? 0
+                    ? (await _done.AuditAsync(projectId, cancellationToken))?.FinishedNotMeeting ?? 0
                     : 0,
                 // #52: one light query, only where an item is missing
                 checklist is { Missing.Count: > 0 }

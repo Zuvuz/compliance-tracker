@@ -198,9 +198,9 @@ namespace ComplianceTracker.Application.WorkItems
 
         private DateTime Now => _clock.GetUtcNow().UtcDateTime;
 
-        // R6, R7: everyone in the organisation, the Auditor too; null for another organisation's project. compliance may be
-        // passed in by a page that has it already, so it is not read twice.
-        public async Task<DoneAuditView?> AuditAsync(Guid projectId, CancellationToken cancellationToken = default, ProjectCompliance? compliance = null)
+        // R6, R7: everyone in the organisation, the Auditor too; null for another organisation's project (US-238: the
+        // compliance a page has read is read once per request)
+        public async Task<DoneAuditView?> AuditAsync(Guid projectId, CancellationToken cancellationToken = default)
         {
             if (await _member.FindOrganizationAsync(cancellationToken) is not { } organization
                 || await _projects.GetAsync(organization.Id, projectId, cancellationToken) is not { } project)
@@ -209,7 +209,7 @@ namespace ComplianceTracker.Application.WorkItems
             }
 
             var definition = await _definitions.GetAsync(project.Id, cancellationToken) ?? DefinitionOfDone.Default(project.Id);
-            compliance ??= await _compliance.ForProjectAsync(project.Id, cancellationToken);
+            var compliance = await _compliance.ForProjectAsync(project.Id, cancellationToken);
             var ticks = await _definitions.ListTicksAsync(project.Id, cancellationToken);
             var names = organization.Users.ToDictionary(u => u.Id, u => u.Name);
             var rows = (compliance?.WorkItems ?? []).Where(w => w.State != WorkItemState.Removed)
