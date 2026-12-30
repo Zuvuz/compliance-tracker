@@ -116,7 +116,7 @@
                 }
                 else
                 {
-                    <span class="text-muted">@user.Email · removed @user.RemovedAt?.ToLocalTime().ToString("dd-MM-yyyy")</span>
+                    <span class="text-muted">@user.Email · removed @Clock.Local(user.RemovedAt)?.ToString("dd-MM-yyyy")</span>
                     <form asp-action="ErasePersonalData" method="post" class="d-inline erase-personal-data"
                           data-confirm="The name and e-mail become a pseudonym everywhere in the tracker. This cannot be undone.">
                         <input type="hidden" name="memberId" value="@user.Id" />
@@ -200,8 +200,8 @@
                         <tr data-role="@invitation.Role">
                             <td>@RolePermissions.Title(invitation.Role)</td>
                             <td class="invitation-email">@(invitation.Email ?? "Anyone with the link")@(invitation.AccessUntil is { } until ? $" · until {until:dd-MM-yyyy}" : "")</td>
-                            <td>@invitation.CreatedAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm")</td>
-                            <td>@invitation.ExpiresAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm")</td>
+                            <td>@Clock.Local(invitation.CreatedAt).ToString("dd-MM-yyyy HH:mm")</td>
+                            <td>@Clock.Local(invitation.ExpiresAt).ToString("dd-MM-yyyy HH:mm")</td>
                             <td>
                                 <form asp-action="RevokeInvitation" method="post" data-confirm="The invitation link stops working." data-confirm-final="true" class="revoke-invitation">
                                     <input type="hidden" name="invitationId" value="@invitation.Id" />

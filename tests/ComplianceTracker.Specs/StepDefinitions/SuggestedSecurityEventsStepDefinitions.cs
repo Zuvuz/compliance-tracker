@@ -16,10 +16,12 @@ namespace ComplianceTracker.Specs.StepDefinitions
         private const string Project = "Acme Portal";
 
         private readonly WebScenario _web;
+        private readonly ScenarioClock _clock;
         private readonly FakeExploitedLists _lists;
 
-        public SuggestedSecurityEventsStepDefinitions(WebScenario web, FakeExploitedLists lists)
+        public SuggestedSecurityEventsStepDefinitions(WebScenario web, ScenarioClock clock, FakeExploitedLists lists)
         {
+            _clock = clock;
             _web = web;
             _lists = lists;
         }
@@ -155,7 +157,7 @@ namespace ComplianceTracker.Specs.StepDefinitions
             => Suggestions().FirstOrDefault(s => s.GetAttribute("data-key") == key)
                ?? throw new Xunit.Sdk.XunitException($"Nothing is suggested for '{key}'.");
 
-        private static string Local(string utc) => ClockStepDefinitions.Parse(utc).UtcDateTime.ToLocalTime().ToString("dd-MM-yyyy HH:mm");
+        private string Local(string utc) => _clock.Shown(ClockStepDefinitions.Parse(utc)).ToString("dd-MM-yyyy HH:mm");
 
         private static Dictionary<string, string> Hidden(IElement form)
             => form.QuerySelectorAll("input[type=hidden]").ToDictionary(i => i.GetAttribute("name")!, i => i.GetAttribute("value") ?? "");

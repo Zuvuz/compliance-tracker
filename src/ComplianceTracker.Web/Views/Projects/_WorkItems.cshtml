@@ -41,7 +41,7 @@ else
         <span class="small text-muted">
             <a href="https://github.com/@link.Repository" target="_blank" rel="noopener noreferrer">@link.Repository</a>,
             label <code>@link.Label</code> ·
-            <span id="last-synced">Last synced: @(link.LastSyncedAt?.ToLocalTime().ToString("dd-MM-yyyy HH:mm") ?? "never")</span>
+            <span id="last-synced">Last synced: @(Clock.Local(link.LastSyncedAt)?.ToString("dd-MM-yyyy HH:mm") ?? "never")</span>
         </span>
     </div>
 
@@ -70,7 +70,7 @@ else
     @* US-030 R7, R8: the Azure DevOps source, its last sync and what it skipped *@
     <p class="small text-muted mb-2" id="azure-sync">
         Azure DevOps <a href="https://dev.azure.com/@azure.Organization/@Uri.EscapeDataString(azure.Project)/_boards" target="_blank" rel="noopener noreferrer">@azure.Address</a> ·
-        <span id="azure-last-synced">Last synced: @(azure.LastSyncedAt?.ToLocalTime().ToString("dd-MM-yyyy HH:mm") ?? "never")</span>
+        <span id="azure-last-synced">Last synced: @(Clock.Local(azure.LastSyncedAt)?.ToString("dd-MM-yyyy HH:mm") ?? "never")</span>
     </p>
     @if (azure.LastSyncError is { } azureError)
     {

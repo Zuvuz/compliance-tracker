@@ -21,7 +21,7 @@ else
             @foreach (var feedback in Model)
             {
                 <tr data-feedback="@feedback.IWant">
-                    <td>@feedback.SentAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm")</td>
+                    <td>@Clock.Local(feedback.SentAt).ToString("dd-MM-yyyy HH:mm")</td>
                     <td><a asp-action="FeedbackItem" asp-route-id="@feedback.Id">@feedback.SuggestedIssueTitle()</a></td>
                     <td>@(feedback.HasScreenshot ? "Yes" : "")</td>
                     <td class="feedback-status">@feedback.Status</td>

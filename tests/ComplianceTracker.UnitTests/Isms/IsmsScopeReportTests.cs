@@ -2,6 +2,7 @@ using ComplianceTracker.Application.Isms;
 using ComplianceTracker.Application.Reports;
 using ComplianceTracker.Domain.Isms;
 using ComplianceTracker.Web.Controllers;
+using ComplianceTracker.UnitTests.Common;
 
 namespace ComplianceTracker.UnitTests.Isms;
 
@@ -17,7 +18,7 @@ public class IsmsScopeReportTests
     [Fact]
     public void A_scope_nobody_has_written_says_so_in_every_part()
     {
-        var report = IsmsScopeReport.Build(View(null), "Demo ApS", "Anna", Now);
+        var report = IsmsScopeReport.Build(View(null), "Demo ApS", "Anna", Now, TestClock.Danish);
 
         Assert.Equal("ISMS scope and context – Demo ApS", report.Title);
         Assert.Contains(("Version", "Not approved yet"), report.Summary);
@@ -33,7 +34,7 @@ public class IsmsScopeReportTests
         scope.Include(webshop, Now);
         scope.Approve(Anna, Now.AddMinutes(1));
 
-        var report = IsmsScopeReport.Build(View(scope, new ScopeProjectLine(webshop, "Webshop", false, ScopeState.Inside, null)), "Demo ApS", "Anna", Now);
+        var report = IsmsScopeReport.Build(View(scope, new ScopeProjectLine(webshop, "Webshop", false, ScopeState.Inside, null)), "Demo ApS", "Anna", Now, TestClock.Danish);
 
         Assert.StartsWith("Version 1, approved ", report.Summary.Single(s => s.Label == "Version").Value);
         Assert.EndsWith(" by Anna", report.Summary.Single(s => s.Label == "Version").Value);
@@ -43,7 +44,7 @@ public class IsmsScopeReportTests
     [Fact]
     public void Projects_not_decided_are_shown_as_outside_and_marked()
     {
-        var report = IsmsScopeReport.Build(View(null, new ScopeProjectLine(Guid.NewGuid(), "Webshop", false, ScopeState.NotDecided, null)), "Demo ApS", "Anna", Now);
+        var report = IsmsScopeReport.Build(View(null, new ScopeProjectLine(Guid.NewGuid(), "Webshop", false, ScopeState.NotDecided, null)), "Demo ApS", "Anna", Now, TestClock.Danish);
 
         var row = Assert.Single(report.Sheets[1].Rows);
         Assert.Equal(("Not decided (outside)", ReportStatus.Warning), (row.Cells[1], row.Status));

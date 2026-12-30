@@ -79,7 +79,7 @@
 
     @if (preview.Import.IsConfirmed)
     {
-        <p class="text-muted" id="risk-import-done">This file was imported on @preview.Import.ConfirmedAt!.Value.ToLocalTime().ToString("dd-MM-yyyy HH:mm").</p>
+        <p class="text-muted" id="risk-import-done">This file was imported on @Clock.Local(preview.Import.ConfirmedAt!.Value).ToString("dd-MM-yyyy HH:mm").</p>
     }
     else if (preview.CanImport)
     {

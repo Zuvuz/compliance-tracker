@@ -1,4 +1,5 @@
 using System.Globalization;
+using ComplianceTracker.Application.Common;
 using ComplianceTracker.Domain.Mappings;
 using ComplianceTracker.Domain.WorkItems;
 
@@ -17,7 +18,7 @@ namespace ComplianceTracker.Application.Compliance
         };
 
         // R2: e.g. "GitHub · linked by Anna, 03-11-2026" or "Specification · AI suggestion approved by Bo, 03-11-2026"
-        public static string StorySource(LinkedWorkItem link, Func<Guid, string> nameOf)
+        public static string StorySource(LinkedWorkItem link, Func<Guid, string> nameOf, TimeProvider clock)
         {
             var where = link.WorkItem.Source == WorkItemSource.Document ? "Specification" : "GitHub";
             var how = link.Link.Source switch
@@ -26,12 +27,12 @@ namespace ComplianceTracker.Application.Compliance
                 LinkSource.AiDrafted => "AI-drafted, accepted by", // US-106 R5
                 _ => "linked by"
             };
-            return $"{where} · {how} {nameOf(link.Link.LinkedById)}, {Date(link.Link.LinkedAt)}";
+            return $"{where} · {how} {nameOf(link.Link.LinkedById)}, {Date(link.Link.LinkedAt, clock)}";
         }
 
         // R2: e.g. "Uploaded by Anna, 03-11-2026", "From a merged pull request · accepted by Bo, 03-11-2026",
         // "From the Documents tab (organisation)"
-        public static string EvidenceSource(EvidenceItem item, Func<Guid, string> nameOf)
+        public static string EvidenceSource(EvidenceItem item, Func<Guid, string> nameOf, TimeProvider clock)
         {
             var evidence = item.Evidence;
             if (evidence.IsFromOrganisation)
@@ -39,7 +40,7 @@ namespace ComplianceTracker.Application.Compliance
                 return "From the Documents tab (organisation)";
             }
 
-            var who = $"{nameOf(evidence.AddedById)}, {Date(evidence.AddedAt)}";
+            var who = $"{nameOf(evidence.AddedById)}, {Date(evidence.AddedAt, clock)}";
             return item.AcceptedFrom switch
             {
                 EvidenceSourceKind.TestRun => $"From a test run · accepted by {who}",
@@ -59,6 +60,6 @@ namespace ComplianceTracker.Application.Compliance
         public static string Summary(RequirementCoverage row)
             => $"{row.Links.Count} {(row.Links.Count == 1 ? "story" : "stories")} · {row.Evidence.Count} evidence";
 
-        private static string Date(DateTime at) => at.ToLocalTime().ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
+        private static string Date(DateTime at, TimeProvider clock) => clock.Local(at).ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
     }
 }

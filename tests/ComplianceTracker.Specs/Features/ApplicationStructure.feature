@@ -33,3 +33,12 @@ Feature: Application structure
     And the setting "Database:MigrateOnStartup" is on for a new database
     When the application starts
     Then the new database has every migration
+
+  @US-247 @iso27001-A.8.17 @integration
+  Scenario: The app refuses to start with an unknown time zone
+    Given an empty database
+    And the setting "Database:MigrateOnStartup" is on for a new database
+    And the installation is set up with the time zone "Europe/Copenhagn"
+    When the application starts
+    Then it stops with the message "Installation:TimeZone is 'Europe/Copenhagn', which is not a known time zone"
+    And the new database was not made

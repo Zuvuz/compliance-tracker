@@ -27,7 +27,7 @@ else
 {
     var broken = Model.FirstBroken!;
     <div class="alert alert-danger" id="log-check-result" data-intact="false" role="alert">
-        <span id="log-check-broken">The log is broken at the entry of @broken.OccurredAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm")</span>
+        <span id="log-check-broken">The log is broken at the entry of @Clock.Local(broken.OccurredAt).ToString("dd-MM-yyyy HH:mm")</span>
         (@broken.Action). @Model.Checked entries before it are intact.
     </div>
 }

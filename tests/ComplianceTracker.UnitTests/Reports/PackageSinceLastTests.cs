@@ -12,7 +12,7 @@ public class PackageSinceLastTests
     private static readonly DateTime October = new(2026, 10, 1, 9, 0, 0, DateTimeKind.Utc);
 
     private static LastManagementReport Last(params (string Name, int Percent)[] figures)
-        => new(October, figures.ToDictionary(f => f.Name, f => f.Percent));
+        => new(DateOnly.FromDateTime(October), figures.ToDictionary(f => f.Name, f => f.Percent));
 
     [Fact]
     public void The_first_package_says_it_has_nothing_to_compare_with()

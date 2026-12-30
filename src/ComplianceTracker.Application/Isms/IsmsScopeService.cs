@@ -192,7 +192,7 @@ namespace ComplianceTracker.Application.Isms
             var (organization, _) = await _member.RequireAsync(cancellationToken);
             var view = await ViewAsync(cancellationToken);
             var now = Now;
-            var document = IsmsScopeReport.Build(view, organization.Name, _currentUser.Identity.Name, now);
+            var document = IsmsScopeReport.Build(view, organization.Name, _currentUser.Identity.Name, now, _clock);
             var header = new PdfHeader(organization.Name, "Organisation", IsmsScopeReport.Title, now, _currentUser.Identity.Name);
             return new ReportFile(IsmsScopeReport.Kind, document.Title,
                 $"isms-scope-{Frameworks.FrameworkSlugs.Slug(organization.Name)}-{DateOnly.FromDateTime(now):yyyy-MM-dd}.pdf", "application/pdf",

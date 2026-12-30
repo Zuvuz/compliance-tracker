@@ -277,7 +277,7 @@
                         var request = approval.Request;
                         <li class="approval border rounded p-2 mb-2" data-request="@request.Id">
                             <div class="approval-summary">@request.Summary</div>
-                            <div class="small text-muted">Asked by @approval.RequestedBy, @request.RequestedAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm") · expires @request.ExpiresAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm")</div>
+                            <div class="small text-muted">Asked by @approval.RequestedBy, @Clock.Local(request.RequestedAt).ToString("dd-MM-yyyy HH:mm") · expires @Clock.Local(request.ExpiresAt).ToString("dd-MM-yyyy HH:mm")</div>
                             @if (approval.NoOneElseMayApprove)
                             {
                                 <div class="small text-warning-emphasis no-approver">No other member may approve this. Invite one with the right role, or withdraw the request.</div>
@@ -340,7 +340,7 @@
                         var who = Model.NameOf(entry.UserId) + (entry.Role is { } role ? $" ({ComplianceTracker.Domain.Users.RolePermissions.Title(role)})" : "");
                         <li class="mb-1">
                             <span class="activity-text">@who · @Words(entry.Action.ToString())@(string.IsNullOrEmpty(entry.Details) ? "" : ": " + entry.Details)</span>
-                            <span class="text-muted">· @entry.OccurredAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm")</span>
+                            <span class="text-muted">· @Clock.Local(entry.OccurredAt).ToString("dd-MM-yyyy HH:mm")</span>
                         </li>
                     }
                 </ul>
@@ -718,7 +718,7 @@
                             </div>
                             @if (item.Current is { } now)
                             {
-                                <div class="text-muted classification-reason">@now.Reason (@Model.NameOf(now.ClassifiedById), @now.ClassifiedAt.ToLocalTime().ToString("dd-MM-yyyy"))</div>
+                                <div class="text-muted classification-reason">@now.Reason (@Model.NameOf(now.ClassifiedById), @Clock.Local(now.ClassifiedAt).ToString("dd-MM-yyyy"))</div>
                             }
                             @if (item.History.Count > 1)
                             {
@@ -727,7 +727,7 @@
                                     <ol class="classification-history mb-0">
                                         @foreach (var earlier in item.History)
                                         {
-                                            <li data-class="@earlier.Class">@item.Regulation.TitleOf(earlier.Class) – @earlier.Reason (@Model.NameOf(earlier.ClassifiedById), @earlier.ClassifiedAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm"))</li>
+                                            <li data-class="@earlier.Class">@item.Regulation.TitleOf(earlier.Class) – @earlier.Reason (@Model.NameOf(earlier.ClassifiedById), @Clock.Local(earlier.ClassifiedAt).ToString("dd-MM-yyyy HH:mm"))</li>
                                         }
                                     </ol>
                                 </details>

@@ -60,7 +60,7 @@
                 }
                 @if (correctedBy is not null)
                 {
-                    <div class="audit-corrected">Corrected by the record of @correctedBy.RecordedAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm")</div>
+                    <div class="audit-corrected">Corrected by the record of @Clock.Local(correctedBy.RecordedAt).ToString("dd-MM-yyyy HH:mm")</div>
                 }
                 @if (audit.Findings.Count > 0)
                 {

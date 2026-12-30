@@ -33,7 +33,7 @@ else
                     <div class="d-flex flex-wrap align-items-center gap-2">
                         <strong>@upload.FileName</strong>
                         <span class="text-muted small">
-                            @upload.UploadedAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm")@(record is null ? "" : $" · {Model.NameOf(record.UploadedById)}")
+                            @Clock.Local(upload.UploadedAt).ToString("dd-MM-yyyy HH:mm")@(record is null ? "" : $" · {Model.NameOf(record.UploadedById)}")
                         </span>
                         @if (Model.CanWithdraw && upload.Waiting > 0)
                         {

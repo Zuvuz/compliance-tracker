@@ -1,4 +1,5 @@
 using System.Globalization;
+using ComplianceTracker.Application.Common;
 using ComplianceTracker.Application.Reports;
 using UglyToad.PdfPig.Content;
 using UglyToad.PdfPig.Core;
@@ -18,6 +19,13 @@ namespace ComplianceTracker.Infrastructure.Reports
         private const double BodySize = 9;
         private const double LineGap = 2.5;
         private const double CellPadding = 3;
+
+        private readonly TimeProvider _clock;
+
+        public PdfPigReportWriter(TimeProvider clock)
+        {
+            _clock = clock;
+        }
 
         public byte[] FromReport(ReportDocument document, PdfHeader header)
         {
@@ -54,7 +62,7 @@ namespace ComplianceTracker.Infrastructure.Reports
                 }
             }
 
-            return layout.Render(header);
+            return layout.Render(header, _clock.Local(header.MadeAtUtc));
         }
 
         public byte[] FromDocument(GeneratedDocument document, PdfHeader header)
@@ -88,7 +96,7 @@ namespace ComplianceTracker.Infrastructure.Reports
                 }
             }
 
-            return layout.Render(header);
+            return layout.Render(header, _clock.Local(header.MadeAtUtc));
         }
 
         // ---------------------------------------------------------- Layout
@@ -341,12 +349,12 @@ namespace ComplianceTracker.Infrastructure.Reports
             };
 
             // R3: organisation, project, report, when and by whom at the top; "page x of y" at the bottom
-            public byte[] Render(PdfHeader header)
+            public byte[] Render(PdfHeader header, DateTime madeAt)
             {
                 var builder = new PdfDocumentBuilder();
                 var fonts = new Fonts(builder.AddStandard14Font(Standard14Font.Helvetica), builder.AddStandard14Font(Standard14Font.HelveticaBold));
                 var size = PageSize.A4;
-                var made = $"Made {header.MadeAtUtc.ToLocalTime().ToString("dd-MM-yyyy HH:mm", CultureInfo.InvariantCulture)} by {header.MadeBy}";
+                var made = $"Made {madeAt.ToString("dd-MM-yyyy HH:mm", CultureInfo.InvariantCulture)} by {header.MadeBy}";
                 var top = PdfText.Clean($"{header.Organisation} · {header.Project} · {header.ReportName}");
 
                 for (var i = 0; i < _pages.Count; i++)

@@ -304,7 +304,7 @@ namespace ComplianceTracker.Application.Ai
 
                 suggestion.NoteEarlierRejection(RejectionMemory.Note(earlier.RejectedFingerprint,
                     Domain.Common.Fingerprint.Pair(RejectionMemory.Of(story), RejectionMemory.Of(requirement)),
-                    organization?.Users.FirstOrDefault(u => u.Id == earlier.DecidedById)?.Name ?? "Unknown", earlier.DecidedAt, earlier.RejectionReason, "story"));
+                    organization?.Users.FirstOrDefault(u => u.Id == earlier.DecidedById)?.Name ?? "Unknown", earlier.DecidedAt, earlier.RejectionReason, "story", _clock));
             }
         }
 

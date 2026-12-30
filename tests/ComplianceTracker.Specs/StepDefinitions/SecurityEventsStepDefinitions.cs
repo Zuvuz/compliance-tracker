@@ -14,12 +14,14 @@ namespace ComplianceTracker.Specs.StepDefinitions
         private const string Tab = "security-events";
 
         private readonly WebScenario _web;
+        private readonly ScenarioClock _clock;
 
         // US-247: what the form answered to a typed time, so a missing event is explained
         private string _formErrors = "";
 
-        public SecurityEventsStepDefinitions(WebScenario web)
+        public SecurityEventsStepDefinitions(WebScenario web, ScenarioClock clock)
         {
+            _clock = clock;
             _web = web;
         }
 
@@ -35,6 +37,34 @@ namespace ComplianceTracker.Specs.StepDefinitions
         [When("I type that I became aware of the exploited vulnerability {string} in {string} at {string}")]
         public async Task WhenITypeThatIBecameAware(string title, string project, string typed)
             => _formErrors = await SendAsync(project, "ActivelyExploitedVulnerability", title, Typed(typed));
+
+        // US-247 R3: the six forms of the tab that take a time, by the name of their field
+        [When("I type {string} as the time in the form with the field {string}")]
+        public async Task WhenITypeATimeInTheForm(string typed, string field)
+        {
+            await OpenAsync();
+            var form = _web.Page!.QuerySelectorAll("form").FirstOrDefault(f => Matches(f, field))
+                ?? throw new Xunit.Sdk.XunitException($"The tab has no form with the field '{field}'.");
+            var fields = HiddenFields(form);
+            fields["title"] = "Typed time";
+            fields["kind"] = "ActivelyExploitedVulnerability";
+            fields["reference"] = "ENISA 4711";
+            fields["reason"] = "Listed as exploited";
+            fields[field.Split(' ')[0]] = typed.Length == 0 ? "" : Typed(typed).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+            await _web.PostFormAsync(form.GetAttribute("action")!, fields);
+        }
+
+        // "awareAt" is on two forms: the suggestion's is written "awareAt of a suggestion"
+        private static bool Matches(IElement form, string field)
+            => form.QuerySelector($"input[name={field.Split(' ')[0]}]") is not null
+               && form.ClassList.Contains("record-suggestion") == field.EndsWith("of a suggestion", StringComparison.Ordinal);
+
+        [Then("the Security events tab is shown")]
+        public void ThenTheTabIsShown()
+        {
+            Assert.Equal(System.Net.HttpStatusCode.OK, _web.Response!.StatusCode);
+            Assert.EndsWith("/" + Tab, _web.CurrentPath);
+        }
 
         [Given("I have recorded the severe incident {string} for {string}, aware since {string}")]
         public Task GivenIRecordedAnIncident(string title, string project, string awareAt)
@@ -150,7 +180,7 @@ namespace ComplianceTracker.Specs.StepDefinitions
 
         private string NotRecorded(string title) => $"The security event '{title}' was not recorded. The form answered: '{_formErrors}'.";
 
-        private static DateTime Local(string utc) => ClockStepDefinitions.Parse(utc).UtcDateTime.ToLocalTime();
+        private DateTime Local(string utc) => _clock.Shown(ClockStepDefinitions.Parse(utc));
 
         private async Task OpenAsync(string project = "Acme Portal")
         {

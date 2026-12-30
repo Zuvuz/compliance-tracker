@@ -8,6 +8,7 @@ using ComplianceTracker.Domain.Risks;
 using ComplianceTracker.Domain.Scanning;
 using ComplianceTracker.Domain.Security;
 using ComplianceTracker.Domain.WorkItems;
+using ComplianceTracker.UnitTests.Common;
 
 namespace ComplianceTracker.UnitTests.Projects;
 
@@ -159,7 +160,7 @@ public class GapFinderTests
         sent.MarkSent(SecurityReportKind.EarlyWarning, now.AddDays(-1), "ENISA-1", now);
 
         // Act
-        var gaps = GapFinder.SecurityGaps([exploited, sent], now).ToList();
+        var gaps = GapFinder.SecurityGaps([exploited, sent], now, TestClock.Danish).ToList();
 
         // Assert
         var gap = Assert.Single(gaps);
@@ -174,7 +175,7 @@ public class GapFinderTests
         typeof(SecurityEvent).GetProperty(nameof(SecurityEvent.ClosedAt))!.SetValue(closed, Monday); // closing needs the reports sent first
 
         // Act / Assert
-        Assert.Empty(GapFinder.SecurityGaps([closed], Monday));
+        Assert.Empty(GapFinder.SecurityGaps([closed], Monday, TestClock.Danish));
     }
 
     // ---------------------------------------------------------- Dismissals

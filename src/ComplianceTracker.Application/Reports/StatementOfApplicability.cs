@@ -71,7 +71,7 @@ namespace ComplianceTracker.Application.Reports
             }).ToList();
         }
 
-        public static ReportDocument Build(Organization organization, Framework framework, IReadOnlyList<SoaProject> projects, string madeBy, DateTime now)
+        public static ReportDocument Build(Organization organization, Framework framework, IReadOnlyList<SoaProject> projects, string madeBy, DateTime now, TimeProvider clock)
         {
             var controls = Controls(projects);
             int? version = projects.Count == 0 ? null : projects.Max(p => p.Coverage.Version.Number);
@@ -80,7 +80,7 @@ namespace ComplianceTracker.Application.Reports
             return new ReportDocument($"{Title} – {organization.Name}",
             [
                 ("Standard", version is null ? framework.Name : $"{framework.Name}, version {version}"),
-                ("Made", $"{now.ToLocalTime():dd-MM-yyyy HH:mm} by {madeBy}"),
+                ("Made", $"{clock.Local(now):dd-MM-yyyy HH:mm} by {madeBy}"),
                 ("Projects", projects.Count == 0 ? "No project follows it" : string.Join(", ", projects.Select(p => p.Name))),
                 ("Controls", $"{Count(_ => true)}: {Count(c => c.Applicable)} applicable, {Count(c => !c.Applicable)} not applicable"),
                 ("Implementation", $"{Count(c => c.Implementation == Implemented)} implemented, {Count(c => c.Implementation == Partly)} partly, {Count(c => c.Implementation == NotImplemented)} not implemented")

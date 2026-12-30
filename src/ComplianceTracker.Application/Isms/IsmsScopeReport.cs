@@ -1,3 +1,4 @@
+using ComplianceTracker.Application.Common;
 using ComplianceTracker.Application.Reports;
 using ComplianceTracker.Domain.Isms;
 
@@ -10,7 +11,7 @@ namespace ComplianceTracker.Application.Isms
         public const string Title = "ISMS scope and context";
         public const string Kind = "isms-scope";
 
-        public static ReportDocument Build(IsmsScopeView view, string organisation, string madeBy, DateTime now)
+        public static ReportDocument Build(IsmsScopeView view, string organisation, string madeBy, DateTime now, TimeProvider clock)
         {
             var scope = view.Scope;
             string Or(string? text) => string.IsNullOrWhiteSpace(text) ? "Not described" : text;
@@ -18,7 +19,7 @@ namespace ComplianceTracker.Application.Isms
             {
                 null or { Version: 0 } => "Not approved yet",
                 { ChangedSinceApproval: true } => $"Version {scope.Version} approved; changed since",
-                _ => $"Version {scope.Version}, approved {scope.ApprovedAt!.Value.ToLocalTime():dd-MM-yyyy} by {view.ApprovedByName ?? "?"}"
+                _ => $"Version {scope.Version}, approved {clock.Local(scope.ApprovedAt!.Value):dd-MM-yyyy} by {view.ApprovedByName ?? "?"}"
             };
 
             return new ReportDocument($"{Title} – {organisation}",
@@ -26,7 +27,7 @@ namespace ComplianceTracker.Application.Isms
                 ("Version", version),
                 ("Owner", view.OwnerName ?? "No owner"),
                 ("Next review", scope?.NextReviewOn is { } due ? $"{due:dd-MM-yyyy}{(view.ReviewOverdue ? " (overdue)" : "")}" : "Not set"),
-                ("Made", $"{now.ToLocalTime():dd-MM-yyyy HH:mm} by {madeBy}")
+                ("Made", $"{clock.Local(now):dd-MM-yyyy HH:mm} by {madeBy}")
             ],
             [
                 new ReportSheet("Scope", ["Part", "Text"], -1,

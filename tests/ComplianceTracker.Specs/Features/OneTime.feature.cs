@@ -129,7 +129,7 @@ namespace ComplianceTracker.Specs.Features
         
         private static global::Reqnroll.Formatters.RuntimeSupport.FeatureLevelCucumberMessages InitializeCucumberMessages()
         {
-            return new global::Reqnroll.Formatters.RuntimeSupport.FeatureLevelCucumberMessages("Features/OneTime.feature.ndjson", 5);
+            return new global::Reqnroll.Formatters.RuntimeSupport.FeatureLevelCucumberMessages("Features/OneTime.feature.ndjson", 26);
         }
         
         async global::System.Threading.Tasks.Task global::Xunit.IAsyncLifetime.InitializeAsync()
@@ -290,6 +290,582 @@ namespace ComplianceTracker.Specs.Features
 #line hidden
 #line 34
     await testRunner.ThenAsync("the \"Early warning\" for \"CVE-2026-1234\" is stored as due \"2026-12-31T09:00:00Z\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [global::Xunit.SkippableFactAttribute(DisplayName="A time in the future is still refused")]
+        [global::Xunit.TraitAttribute("FeatureTitle", "One time in the whole tracker")]
+        [global::Xunit.TraitAttribute("Description", "A time in the future is still refused")]
+        [global::Xunit.TraitAttribute("Category", "US-247")]
+        [global::Xunit.TraitAttribute("Category", "cra-Art.14")]
+        [global::Xunit.TraitAttribute("Category", "integration")]
+        public async global::System.Threading.Tasks.Task ATimeInTheFutureIsStillRefused()
+        {
+            string[] tagsOfScenario = new string[] {
+                    "US-247",
+                    "cra-Art.14",
+                    "integration"};
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            string pickleIndex = "3";
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("A time in the future is still refused", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
+            string[] tagsOfRule = ((string[])(null));
+            global::Reqnroll.RuleInfo ruleInfo = null;
+#line 37
+  this.ScenarioInitialize(scenarioInfo, ruleInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                await testRunner.SkipScenarioAsync();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 7
+  await this.FeatureBackgroundAsync();
+#line hidden
+#line 38
+    await testRunner.GivenAsync("the time is \"2026-12-30T09:05:00Z\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line hidden
+#line 39
+    await testRunner.WhenAsync("I type that I became aware of the exploited vulnerability \"CVE-2026-1234\" in \"Acm" +
+                        "e Portal\" at \"30-12-2026 10:10\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 40
+    await testRunner.ThenAsync("I see the error \"The time you became aware of it cannot be in the future\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [global::Xunit.SkippableTheoryAttribute(DisplayName="A deadline is 24 hours, also when the clock changes")]
+        [global::Xunit.TraitAttribute("FeatureTitle", "One time in the whole tracker")]
+        [global::Xunit.TraitAttribute("Description", "A deadline is 24 hours, also when the clock changes")]
+        [global::Xunit.TraitAttribute("Category", "US-247")]
+        [global::Xunit.TraitAttribute("Category", "cra-Art.14")]
+        [global::Xunit.TraitAttribute("Category", "integration")]
+        [global::Xunit.InlineDataAttribute("2026-10-24T18:05:00Z", "24-10-2026 20:00", "25-10-2026 19:00", "4", new string[0])]
+        [global::Xunit.InlineDataAttribute("2027-03-27T19:05:00Z", "27-03-2027 20:00", "28-03-2027 21:00", "5", new string[0])]
+        [global::Xunit.InlineDataAttribute("2027-07-01T08:05:00Z", "01-07-2027 10:00", "02-07-2027 10:00", "6", new string[0])]
+        public async global::System.Threading.Tasks.Task ADeadlineIs24HoursAlsoWhenTheClockChanges(string now, string aware, string due, string @__pickleIndex, string[] exampleTags)
+        {
+            string[] @__tags = new string[] {
+                    "US-247",
+                    "cra-Art.14",
+                    "integration"};
+            if ((exampleTags != null))
+            {
+                @__tags = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Concat(@__tags, exampleTags));
+            }
+            string[] tagsOfScenario = @__tags;
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            argumentsOfScenario.Add("now", now);
+            argumentsOfScenario.Add("aware", aware);
+            argumentsOfScenario.Add("due", due);
+            string pickleIndex = @__pickleIndex;
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("A deadline is 24 hours, also when the clock changes", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
+            string[] tagsOfRule = ((string[])(null));
+            global::Reqnroll.RuleInfo ruleInfo = null;
+#line 43
+  this.ScenarioInitialize(scenarioInfo, ruleInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                await testRunner.SkipScenarioAsync();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 7
+  await this.FeatureBackgroundAsync();
+#line hidden
+#line 44
+    await testRunner.GivenAsync(string.Format("the time is \"{0}\"", now), ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line hidden
+#line 45
+    await testRunner.WhenAsync(string.Format("I type that I became aware of the exploited vulnerability \"CVE-2026-1234\" in \"Acm" +
+                            "e Portal\" at \"{0}\"", aware), ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 46
+    await testRunner.ThenAsync(string.Format("the \"Early warning\" for \"CVE-2026-1234\" is shown as due \"{0}\"", due), ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [global::Xunit.SkippableFactAttribute(DisplayName="A time that occurs twice counts as the first")]
+        [global::Xunit.TraitAttribute("FeatureTitle", "One time in the whole tracker")]
+        [global::Xunit.TraitAttribute("Description", "A time that occurs twice counts as the first")]
+        [global::Xunit.TraitAttribute("Category", "US-247")]
+        [global::Xunit.TraitAttribute("Category", "cra-Art.14")]
+        [global::Xunit.TraitAttribute("Category", "integration")]
+        public async global::System.Threading.Tasks.Task ATimeThatOccursTwiceCountsAsTheFirst()
+        {
+            string[] tagsOfScenario = new string[] {
+                    "US-247",
+                    "cra-Art.14",
+                    "integration"};
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            string pickleIndex = "7";
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("A time that occurs twice counts as the first", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
+            string[] tagsOfRule = ((string[])(null));
+            global::Reqnroll.RuleInfo ruleInfo = null;
+#line 56
+  this.ScenarioInitialize(scenarioInfo, ruleInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                await testRunner.SkipScenarioAsync();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 7
+  await this.FeatureBackgroundAsync();
+#line hidden
+#line 57
+    await testRunner.GivenAsync("the time is \"2026-10-25T08:00:00Z\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line hidden
+#line 58
+    await testRunner.WhenAsync("I type that I became aware of the exploited vulnerability \"CVE-2026-1234\" in \"Acm" +
+                        "e Portal\" at \"25-10-2026 02:30\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 59
+    await testRunner.ThenAsync("the \"Early warning\" for \"CVE-2026-1234\" is stored as due \"2026-10-26T00:30:00Z\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [global::Xunit.SkippableTheoryAttribute(DisplayName="A time that the clock skips is refused with an explanation")]
+        [global::Xunit.TraitAttribute("FeatureTitle", "One time in the whole tracker")]
+        [global::Xunit.TraitAttribute("Description", "A time that the clock skips is refused with an explanation")]
+        [global::Xunit.TraitAttribute("Category", "US-247")]
+        [global::Xunit.TraitAttribute("Category", "cra-Art.14")]
+        [global::Xunit.TraitAttribute("Category", "integration")]
+        [global::Xunit.InlineDataAttribute("awareAt", "8", new string[0])]
+        [global::Xunit.InlineDataAttribute("awareAt of a suggestion", "9", new string[0])]
+        [global::Xunit.InlineDataAttribute("sentAt", "10", new string[0])]
+        [global::Xunit.InlineDataAttribute("fixAvailableAt", "11", new string[0])]
+        [global::Xunit.InlineDataAttribute("disclosedAt", "12", new string[0])]
+        [global::Xunit.InlineDataAttribute("reportableAt", "13", new string[0])]
+        public async global::System.Threading.Tasks.Task ATimeThatTheClockSkipsIsRefusedWithAnExplanation(string field, string @__pickleIndex, string[] exampleTags)
+        {
+            string[] @__tags = new string[] {
+                    "US-247",
+                    "cra-Art.14",
+                    "integration"};
+            if ((exampleTags != null))
+            {
+                @__tags = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Concat(@__tags, exampleTags));
+            }
+            string[] tagsOfScenario = @__tags;
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            argumentsOfScenario.Add("field", field);
+            string pickleIndex = @__pickleIndex;
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("A time that the clock skips is refused with an explanation", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
+            string[] tagsOfRule = ((string[])(null));
+            global::Reqnroll.RuleInfo ruleInfo = null;
+#line 63
+  this.ScenarioInitialize(scenarioInfo, ruleInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                await testRunner.SkipScenarioAsync();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 7
+  await this.FeatureBackgroundAsync();
+#line hidden
+#line 64
+    await testRunner.GivenAsync("the time is \"2027-03-28T08:00:00Z\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line hidden
+#line 65
+    await testRunner.AndAsync("the exploited-vulnerability list \"KEV\" is switched on", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 66
+    await testRunner.AndAsync("\"Acme Portal\" has an open high finding \"CVE-2027-0003\" from \"Trivy\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 67
+    await testRunner.AndAsync("\"CVE-2027-0003\" is added to the list \"KEV\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 68
+    await testRunner.AndAsync("I have recorded the actively exploited vulnerability \"CVE-2027-0001\" for \"Acme Po" +
+                        "rtal\", aware since \"2027-03-27T20:00:00Z\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 69
+    await testRunner.AndAsync("I have recorded the vulnerability \"CVE-2027-0002\", not exploited, for \"Acme Porta" +
+                        "l\", aware since \"2027-03-27T20:00:00Z\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 70
+    await testRunner.WhenAsync("I mark the fix for \"CVE-2027-0002\" as available", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 71
+    await testRunner.AndAsync(string.Format("I type \"28-03-2027 02:30\" as the time in the form with the field \"{0}\"", field), ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 72
+    await testRunner.ThenAsync("I see the error \"The time 28-03-2027 02:30 does not exist, because the clock goes" +
+                        " forward then. Give a time before or after the change\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 73
+    await testRunner.WhenAsync(string.Format("I type \"01-01-0001 00:00\" as the time in the form with the field \"{0}\"", field), ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 74
+    await testRunner.ThenAsync("the Security events tab is shown", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [global::Xunit.SkippableFactAttribute(DisplayName="An empty time is never a server error")]
+        [global::Xunit.TraitAttribute("FeatureTitle", "One time in the whole tracker")]
+        [global::Xunit.TraitAttribute("Description", "An empty time is never a server error")]
+        [global::Xunit.TraitAttribute("Category", "US-247")]
+        [global::Xunit.TraitAttribute("Category", "cra-Art.14")]
+        [global::Xunit.TraitAttribute("Category", "integration")]
+        public async global::System.Threading.Tasks.Task AnEmptyTimeIsNeverAServerError()
+        {
+            string[] tagsOfScenario = new string[] {
+                    "US-247",
+                    "cra-Art.14",
+                    "integration"};
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            string pickleIndex = "14";
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("An empty time is never a server error", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
+            string[] tagsOfRule = ((string[])(null));
+            global::Reqnroll.RuleInfo ruleInfo = null;
+#line 86
+  this.ScenarioInitialize(scenarioInfo, ruleInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                await testRunner.SkipScenarioAsync();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 7
+  await this.FeatureBackgroundAsync();
+#line hidden
+#line 87
+    await testRunner.GivenAsync("the time is \"2027-03-28T08:00:00Z\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line hidden
+#line 88
+    await testRunner.AndAsync("the exploited-vulnerability list \"KEV\" is switched on", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 89
+    await testRunner.AndAsync("\"Acme Portal\" has an open high finding \"CVE-2027-0003\" from \"Trivy\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 90
+    await testRunner.AndAsync("\"CVE-2027-0003\" is added to the list \"KEV\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 91
+    await testRunner.AndAsync("I have recorded the actively exploited vulnerability \"CVE-2027-0001\" for \"Acme Po" +
+                        "rtal\", aware since \"2027-03-27T20:00:00Z\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 92
+    await testRunner.AndAsync("I have recorded the vulnerability \"CVE-2027-0002\", not exploited, for \"Acme Porta" +
+                        "l\", aware since \"2027-03-27T20:00:00Z\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 93
+    await testRunner.WhenAsync("I mark the fix for \"CVE-2027-0002\" as available", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 94
+    await testRunner.AndAsync("I type \"\" as the time in the form with the field \"awareAt\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 95
+    await testRunner.ThenAsync("the Security events tab is shown", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 96
+    await testRunner.WhenAsync("I type \"\" as the time in the form with the field \"sentAt\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 97
+    await testRunner.ThenAsync("the Security events tab is shown", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 98
+    await testRunner.WhenAsync("I type \"\" as the time in the form with the field \"fixAvailableAt\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 99
+    await testRunner.ThenAsync("the Security events tab is shown", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 100
+    await testRunner.WhenAsync("I type \"\" as the time in the form with the field \"disclosedAt\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 101
+    await testRunner.ThenAsync("the Security events tab is shown", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 102
+    await testRunner.WhenAsync("I type \"\" as the time in the form with the field \"reportableAt\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 103
+    await testRunner.ThenAsync("the Security events tab is shown", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 104
+    await testRunner.WhenAsync("I type \"\" as the time in the form with the field \"awareAt of a suggestion\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 105
+    await testRunner.ThenAsync("the Security events tab is shown", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [global::Xunit.SkippableFactAttribute(DisplayName="The activity log is exported for Danish days")]
+        [global::Xunit.TraitAttribute("FeatureTitle", "One time in the whole tracker")]
+        [global::Xunit.TraitAttribute("Description", "The activity log is exported for Danish days")]
+        [global::Xunit.TraitAttribute("Category", "US-247")]
+        [global::Xunit.TraitAttribute("Category", "iso27001-A.8.15")]
+        [global::Xunit.TraitAttribute("Category", "integration")]
+        public async global::System.Threading.Tasks.Task TheActivityLogIsExportedForDanishDays()
+        {
+            string[] tagsOfScenario = new string[] {
+                    "US-247",
+                    "iso27001-A.8.15",
+                    "integration"};
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            string pickleIndex = "15";
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("The activity log is exported for Danish days", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
+            string[] tagsOfRule = ((string[])(null));
+            global::Reqnroll.RuleInfo ruleInfo = null;
+#line 108
+  this.ScenarioInitialize(scenarioInfo, ruleInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                await testRunner.SkipScenarioAsync();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 7
+  await this.FeatureBackgroundAsync();
+#line hidden
+#line 109
+    await testRunner.GivenAsync("the time is \"2026-11-12T23:30:00Z\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line hidden
+#line 110
+    await testRunner.WhenAsync("I export the activity log as \"csv\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 111
+    await testRunner.ThenAsync("the export is a CSV file named \"activity-log-2026-08-15-to-2026-11-13.csv\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [global::Xunit.SkippableFactAttribute(DisplayName="The activity log still verifies in another time zone")]
+        [global::Xunit.TraitAttribute("FeatureTitle", "One time in the whole tracker")]
+        [global::Xunit.TraitAttribute("Description", "The activity log still verifies in another time zone")]
+        [global::Xunit.TraitAttribute("Category", "US-247")]
+        [global::Xunit.TraitAttribute("Category", "iso27001-A.8.15")]
+        [global::Xunit.TraitAttribute("Category", "integration")]
+        public async global::System.Threading.Tasks.Task TheActivityLogStillVerifiesInAnotherTimeZone()
+        {
+            string[] tagsOfScenario = new string[] {
+                    "US-247",
+                    "iso27001-A.8.15",
+                    "integration"};
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            string pickleIndex = "16";
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("The activity log still verifies in another time zone", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
+            string[] tagsOfRule = ((string[])(null));
+            global::Reqnroll.RuleInfo ruleInfo = null;
+#line 114
+  this.ScenarioInitialize(scenarioInfo, ruleInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                await testRunner.SkipScenarioAsync();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 7
+  await this.FeatureBackgroundAsync();
+#line hidden
+#line 115
+    await testRunner.GivenAsync("the installation\'s time zone is \"Pacific/Auckland\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line hidden
+#line 116
+    await testRunner.WhenAsync("I check the activity log", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 117
+    await testRunner.ThenAsync("the log is intact", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [global::Xunit.SkippableTheoryAttribute(DisplayName="A period covers whole days in the installation\'s time zone")]
+        [global::Xunit.TraitAttribute("FeatureTitle", "One time in the whole tracker")]
+        [global::Xunit.TraitAttribute("Description", "A period covers whole days in the installation\'s time zone")]
+        [global::Xunit.TraitAttribute("Category", "US-247")]
+        [global::Xunit.TraitAttribute("Category", "iso27001-A.8.15")]
+        [global::Xunit.TraitAttribute("Category", "integration")]
+        [global::Xunit.InlineDataAttribute("Europe/Copenhagen", "2026-12-02", "2026-12-01T22:59:59Z", "2026-12-01T23:00:00Z", "2026-12-02T22:59:59Z", "2026-12-02T23:00:00Z", "17", new string[0])]
+        [global::Xunit.InlineDataAttribute("Europe/Copenhagen", "2027-07-01", "2027-06-30T21:59:59Z", "2027-06-30T22:00:00Z", "2027-07-01T21:59:59Z", "2027-07-01T22:00:00Z", "18", new string[0])]
+        [global::Xunit.InlineDataAttribute("Europe/Copenhagen", "2027-03-28", "2027-03-27T22:59:59Z", "2027-03-27T23:00:00Z", "2027-03-28T21:59:59Z", "2027-03-28T22:00:00Z", "19", new string[0])]
+        [global::Xunit.InlineDataAttribute("Europe/Copenhagen", "2026-10-25", "2026-10-24T21:59:59Z", "2026-10-24T22:00:00Z", "2026-10-25T22:59:59Z", "2026-10-25T23:00:00Z", "20", new string[0])]
+        [global::Xunit.InlineDataAttribute("America/Santiago", "2026-09-06", "2026-09-06T03:59:59Z", "2026-09-06T04:00:00Z", "2026-09-07T02:59:59Z", "2026-09-07T03:00:00Z", "21", new string[0])]
+        public async global::System.Threading.Tasks.Task APeriodCoversWholeDaysInTheInstallationsTimeZone(string zone, string day, string before, string first, string last, string after, string @__pickleIndex, string[] exampleTags)
+        {
+            string[] @__tags = new string[] {
+                    "US-247",
+                    "iso27001-A.8.15",
+                    "integration"};
+            if ((exampleTags != null))
+            {
+                @__tags = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Concat(@__tags, exampleTags));
+            }
+            string[] tagsOfScenario = @__tags;
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            argumentsOfScenario.Add("zone", zone);
+            argumentsOfScenario.Add("day", day);
+            argumentsOfScenario.Add("before", before);
+            argumentsOfScenario.Add("first", first);
+            argumentsOfScenario.Add("last", last);
+            argumentsOfScenario.Add("after", after);
+            string pickleIndex = @__pickleIndex;
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("A period covers whole days in the installation\'s time zone", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
+            string[] tagsOfRule = ((string[])(null));
+            global::Reqnroll.RuleInfo ruleInfo = null;
+#line 121
+  this.ScenarioInitialize(scenarioInfo, ruleInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                await testRunner.SkipScenarioAsync();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 7
+  await this.FeatureBackgroundAsync();
+#line hidden
+#line 122
+    await testRunner.GivenAsync(string.Format("the installation\'s time zone is \"{0}\"", zone), ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line hidden
+#line 123
+    await testRunner.AndAsync(string.Format("the activity log of \"Acme Portal\" has entries at \"{0}, {1}, {2}, {3}\"", before, first, last, after), ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 124
+    await testRunner.ThenAsync(string.Format("the activity of \"Acme Portal\" on \"{0}\" is the entries at \"{1}, {2}\"", day, first, last), ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+#line 125
+    await testRunner.AndAsync(string.Format("the organisation\'s activity on \"{0}\" is the entries at \"{1}, {2}\"", day, first, last), ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 126
+    await testRunner.AndAsync(string.Format("the exported activity log for \"{0}\" has only the UTC times \"{1}, {2}\"", day, first, last), ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 127
+    await testRunner.WhenAsync(string.Format("I create the audit package of \"Acme Portal\" from \"{0}\" to \"{0}\"", day), ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 128
+    await testRunner.ThenAsync(string.Format("the audit package\'s activity log for \"{0}\" has only the UTC times \"{1}, {2}\"", day, first, last), ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [global::Xunit.SkippableFactAttribute(DisplayName="An audit package without dates has what happened since midnight")]
+        [global::Xunit.TraitAttribute("FeatureTitle", "One time in the whole tracker")]
+        [global::Xunit.TraitAttribute("Description", "An audit package without dates has what happened since midnight")]
+        [global::Xunit.TraitAttribute("Category", "US-247")]
+        [global::Xunit.TraitAttribute("Category", "iso27001-A.8.15")]
+        [global::Xunit.TraitAttribute("Category", "integration")]
+        public async global::System.Threading.Tasks.Task AnAuditPackageWithoutDatesHasWhatHappenedSinceMidnight()
+        {
+            string[] tagsOfScenario = new string[] {
+                    "US-247",
+                    "iso27001-A.8.15",
+                    "integration"};
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            string pickleIndex = "22";
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("An audit package without dates has what happened since midnight", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
+            string[] tagsOfRule = ((string[])(null));
+            global::Reqnroll.RuleInfo ruleInfo = null;
+#line 140
+  this.ScenarioInitialize(scenarioInfo, ruleInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                await testRunner.SkipScenarioAsync();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 7
+  await this.FeatureBackgroundAsync();
+#line hidden
+#line 141
+    await testRunner.GivenAsync("the time is \"2026-11-12T23:30:00Z\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line hidden
+#line 142
+    await testRunner.AndAsync("the activity log of \"Acme Portal\" has entries at \"2026-11-12T23:10:00Z\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 143
+    await testRunner.WhenAsync("I create the audit package of \"Acme Portal\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 144
+    await testRunner.ThenAsync("the audit package\'s activity log has the UTC time \"2026-11-12T23:10:00Z\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
+#line hidden
+            }
+            await this.ScenarioCleanupAsync();
+        }
+        
+        [global::Xunit.SkippableFactAttribute(DisplayName="A locked report keeps its fingerprint in another time zone")]
+        [global::Xunit.TraitAttribute("FeatureTitle", "One time in the whole tracker")]
+        [global::Xunit.TraitAttribute("Description", "A locked report keeps its fingerprint in another time zone")]
+        [global::Xunit.TraitAttribute("Category", "US-247")]
+        [global::Xunit.TraitAttribute("Category", "iso27001-7.5.3")]
+        [global::Xunit.TraitAttribute("Category", "integration")]
+        public async global::System.Threading.Tasks.Task ALockedReportKeepsItsFingerprintInAnotherTimeZone()
+        {
+            string[] tagsOfScenario = new string[] {
+                    "US-247",
+                    "iso27001-7.5.3",
+                    "integration"};
+            global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
+            string pickleIndex = "23";
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("A locked report keeps its fingerprint in another time zone", null, tagsOfScenario, argumentsOfScenario, featureTags, pickleIndex);
+            string[] tagsOfRule = ((string[])(null));
+            global::Reqnroll.RuleInfo ruleInfo = null;
+#line 147
+  this.ScenarioInitialize(scenarioInfo, ruleInfo);
+#line hidden
+            if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
+            {
+                await testRunner.SkipScenarioAsync();
+            }
+            else
+            {
+                await this.ScenarioStartAsync();
+#line 7
+  await this.FeatureBackgroundAsync();
+#line hidden
+#line 148
+    await testRunner.GivenAsync("the time is \"2026-12-30T09:05:00Z\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Given ");
+#line hidden
+#line 149
+    await testRunner.AndAsync("\"CRA – Regulation (EU) 2024/2847\" is switched on", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 150
+    await testRunner.AndAsync("\"Acme Portal\" uses \"CRA – Regulation (EU) 2024/2847\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 151
+    await testRunner.AndAsync("I have locked the traceability report of \"Acme Portal\" for \"team\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 152
+    await testRunner.AndAsync("the installation\'s time zone is \"Pacific/Auckland\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "And ");
+#line hidden
+#line 153
+    await testRunner.WhenAsync("I check the downloaded file of that report", ((string)(null)), ((global::Reqnroll.Table)(null)), "When ");
+#line hidden
+#line 154
+    await testRunner.ThenAsync("the check says \"Matches the report locked on 30-12-2026 22:05\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Then ");
 #line hidden
             }
             await this.ScenarioCleanupAsync();

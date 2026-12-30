@@ -150,6 +150,8 @@ services:
       Authentication__Keycloak__ClientId: compliance-tracker-web
       # Klientens secret fra keycloak-full (Clients → compliance-tracker-web → Credentials). Mangler den, stopper appen med en besked.
       Authentication__Keycloak__ClientSecret: ${KEYCLOAK_CLIENT_SECRET:-}
+      # US-247: installationens tidszone (TIME_ZONE i .env). Containeren selv kører i UTC; appen spørger kun denne indstilling.
+      Installation__TimeZone: ${TIME_ZONE:-Europe/Copenhagen}
       # Ollama på din egen computer. Den skal lytte på mere end 127.0.0.1 for at kunne nås fra Docker (se README).
       Ai__BaseUrl: ${AI_BASE_URL:-http://host.docker.internal:11434}
     ports:
@@ -191,7 +193,7 @@ services:
       PGSSLROOTCERT: /certs/ca.crt
       BACKUP_TIME: "02:00"
       BACKUP_KEEP_DAYS: "30"
-      TZ: Europe/Copenhagen
+      TZ: ${TIME_ZONE:-Europe/Copenhagen}
     volumes:
       - ./backups:/backups
       - ./docker:/scripts:ro
@@ -218,7 +220,7 @@ services:
       PGDATABASE: compliance_tracker
       BACKUP_TIME: "02:00"
       BACKUP_KEEP_DAYS: "30"
-      TZ: Europe/Copenhagen
+      TZ: ${TIME_ZONE:-Europe/Copenhagen}
     volumes:
       - ./backups/dev:/backups
       - ./docker:/scripts:ro

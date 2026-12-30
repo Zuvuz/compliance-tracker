@@ -240,7 +240,7 @@ Beslutninger truffet under arbejdet med [domænemodellen](domaenemodel.md). Hver
   - Har et framework kun versioner, der ikke er startet endnu, bruges den første af dem (fx CRA, der gælder fra 11-12-2027).
   - Projekter flyttes ikke på datoen. De får "Newer version available" og flytter med "Use newest". De kan også vælge en kommende version tidligt for at forberede sig.
   - Nye versioner af de indbyggede regulativer kommer med en opdatering af trackeren (en migration) med deres startdato.
-  - "I dag" er datoen i serverens lokale tidszone, fra appens ur.
+  - "I dag" er datoen i installationens tidszone, fra appens ur (ændret af B185; før var det serverens lokale tidszone).
 - **Begrundelse:** Regulativer bliver vedtaget længe før, de gælder. Organisationen skal kunne forberede sig uden, at den gældende version skifter for tidligt.
 - **Fravalgt:**
   - Regulativer, der gælder i etaper (fx AI Act's artikler fra forskellige datoer). Én dato pr. version indtil videre.
@@ -589,7 +589,7 @@ Beslutninger truffet under arbejdet med [domænemodellen](domaenemodel.md). Hver
   - Trackeren sender ikke rapporterne. En person markerer hver som sendt med tidspunkt og den reference, platformen gav. En rapport sendt efter fristen vises som "Sent late".
   - Overview viser frister inden for 24 timer og overskredne frister (i rødt) under "Needs attention", og supportperiodens slutning 90 dage før.
   - En hændelse kan kun lukkes, når alle tre rapporter er sendt. Et projekt kan ikke gå til "End of support", mens en hændelse er åben.
-  - Tider gemmes i UTC og vises i lokal tid.
+  - Tider gemmes i UTC og vises i lokal tid, dvs. installationens tidszone (B185).
   - Samme roller som risikoregistret (`ManageRisks`) kan registrere og markere. Alle i organisationen kan se fanen.
 - **Begrundelse:** Art. 14 har gældet siden 11-09-2026, og fristerne er korte. En overskredet frist skal kunne ses med det samme (ISO 27001 A.5.24–A.5.26).
 - **Fravalgt:**
@@ -2916,6 +2916,22 @@ Beslutninger truffet under arbejdet med [domænemodellen](domaenemodel.md). Hver
 - **Fravalgt:**
   - at skjule knappen, når evidensen fjernes med sit sidste link
   - at kunne hente al fjernet evidens tilbage uden tidsgrænse
+
+### B185 – Én tidszone i hele installationen (US-247)
+
+- **Status:** Vedtaget. Første af tre pull requests (tidspunkter). De steder, der stadig bruger UTC-datoen som "i dag" eller viser UTC, følger i de to næste.
+- **Beslutning:**
+  - **Én zone:** hele installationen bruger Europe/Copenhagen, medmindre `TIME_ZONE` i `.env` (`Installation:TimeZone`) siger andet. Serverens, containerens og browserens zone er uden betydning. Zonen læses ved start, og der er ingen side til den.
+  - **Tom eller ukendt:** en tom indstilling betyder Europe/Copenhagen. Med en ukendt zone starter webappen ikke, og beskeden nævner indstillingen og værdien. Det tjekkes, før databasen migreres.
+  - **Uret bærer zonen:** `InstallationClock` er en `TimeProvider` med zonen som `LocalTimeZone`. Tidsreglen ligger ét sted, `ClockExtensions`: i dag, et gemt tidspunkt som lokal tid, et indtastet tidspunkt som UTC og begyndelsen på et døgn. En guard-test fejler, hvis anden kode bruger maskinens zone.
+  - **Når uret stilles:** et indtastet tidspunkt, der ikke findes (28-03-2027 02:30), afvises med en forklaring. Et tidspunkt, der findes to gange (25-10-2026 02:30), tæller som det første, så en frist aldrig bliver for sen.
+  - **Uændret:** alt gemmes stadig i UTC, og der er ingen migrering. CSV-filer, kolonner mærket "(UTC)", segl og signaturer er i UTC. Logposter og låste rapporter skrives ikke om.
+- **Begrundelse:** webcontaineren kører i UTC. Et tidspunkt, der blev tastet i dansk tid, blev derfor læst som UTC. Det blev enten afvist som fremtidigt, eller også blev CRA-fristerne på 24 og 72 timer talt en eller to timer for sent.
+- **Fravalgt:**
+  - kun at sætte `TZ` på webcontaineren: det retter tiderne i Docker, men ikke UTC-datoerne, og svaret afhænger stadig af maskinen
+  - en statisk "aktuel zone": den ville smitte af mellem tests
+  - en zone pr. organisation eller bruger
+  - at rette tidspunkter, der allerede er gemt: trackeren kan ikke se, hvilke der blev tastet
 
 ## Spørgsmål til klassediagrammet
 

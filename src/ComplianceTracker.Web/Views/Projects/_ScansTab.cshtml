@@ -68,7 +68,7 @@
         <form asp-action="FetchScansFromGitHub" method="post" class="d-flex flex-wrap align-items-center gap-2 mb-4" id="fetch-from-github">
             <input type="hidden" name="projectId" value="@project.Id" />
             <button type="submit" class="btn btn-sm btn-outline-primary">Fetch from GitHub</button>
-            <span class="small text-muted">Code scanning and Dependabot alerts of @github.Repository@(scans?.LatestPerTool.Where(s => s.Source != ScanSource.Upload).Select(s => (DateTime?)s.ScannedAt).Max() is { } last ? $" · last fetched {last.ToLocalTime():dd-MM-yyyy HH:mm}" : "")</span>
+            <span class="small text-muted">Code scanning and Dependabot alerts of @github.Repository@(scans?.LatestPerTool.Where(s => s.Source != ScanSource.Upload).Select(s => (DateTime?)s.ScannedAt).Max() is { } last ? $" · last fetched {Clock.Local(last):dd-MM-yyyy HH:mm}" : "")</span>
         </form>
     }
 
@@ -113,12 +113,12 @@
                             {
                                 <tr class="upload-token @(token.IsActive ? "" : "text-muted")" data-name="@token.Name">
                                     <td>@token.Name</td>
-                                    <td class="token-created">@token.CreatedAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm")</td>
-                                    <td class="token-last-used">@(token.LastUsedAt?.ToLocalTime().ToString("dd-MM-yyyy HH:mm") ?? "Never")</td>
+                                    <td class="token-created">@Clock.Local(token.CreatedAt).ToString("dd-MM-yyyy HH:mm")</td>
+                                    <td class="token-last-used">@(Clock.Local(token.LastUsedAt)?.ToString("dd-MM-yyyy HH:mm") ?? "Never")</td>
                                     <td>
                                         @if (!token.IsActive)
                                         {
-                                            <span class="token-revoked">Revoked @token.RevokedAt!.Value.ToLocalTime().ToString("dd-MM-yyyy HH:mm")</span>
+                                            <span class="token-revoked">Revoked @Clock.Local(token.RevokedAt!.Value).ToString("dd-MM-yyyy HH:mm")</span>
                                         }
                                         else if (canManageTokens)
                                         {
@@ -169,7 +169,7 @@
                             ScanSource.CiUpload => "CI upload",
                             _ => "Upload"
                         })</td>
-                        <td class="text-nowrap">@scan.ScannedAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm")</td>
+                        <td class="text-nowrap">@Clock.Local(scan.ScannedAt).ToString("dd-MM-yyyy HH:mm")</td>
                         <td>
                             <span class="scan-summary">@scan.Summary</span>
                             @if (scan.Build is { } build)
@@ -253,7 +253,7 @@
                                 <td><span class="badge @Badge(finding.Severity)">@finding.Severity</span></td>
                                 <td class="text-nowrap">@finding.RuleId</td>
                                 <td class="small finding-state">@(finding.State == FindingState.Fixed
-                                    ? $"Fixed in scan of {finding.FixedAt!.Value.ToLocalTime():dd-MM-yyyy}"
+                                    ? $"Fixed in scan of {Clock.Local(finding.FixedAt!.Value):dd-MM-yyyy}"
                                     : $"Accepted: {finding.AcceptedReason}")</td>
                                 <td>
                                     @if (finding.State == FindingState.Accepted && canChange)
@@ -331,7 +331,7 @@
                     {
                         <tr class="sbom @(sbom.Id == shown?.Id ? "table-active" : "")" data-version="@sbom.ProductVersion">
                             <td><a asp-action="Details" asp-route-id="@project.Id" asp-route-tab="@ProjectTabs.Scans" asp-route-sbom="@sbom.ProductVersion" asp-fragment="sbom-components">@sbom.ProductVersion</a></td>
-                            <td class="text-nowrap">@sbom.ImportedAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm")</td>
+                            <td class="text-nowrap">@Clock.Local(sbom.ImportedAt).ToString("dd-MM-yyyy HH:mm")</td>
                             @* US-148 R5 *@
                             <td class="small sbom-source" title="@(sbom.CommitSha is { } sbomCommit ? $"Commit {sbomCommit}" : "")">@sbom.SourceText</td>
                             <td class="sbom-summary">@sbom.Summary</td>

@@ -34,10 +34,10 @@ else
     {
         <span class="badge text-bg-success ms-1" id="version-current">current</span>
     }
-    · Uploaded @version.UploadedAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm") by @Model.NameOf(version.UploadedById)
+    · Uploaded @Clock.Local(version.UploadedAt).ToString("dd-MM-yyyy HH:mm") by @Model.NameOf(version.UploadedById)
     @if (version.ActivatedAt is { } activatedAt)
     {
-        <text>· Activated @activatedAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm") by @Model.NameOf(version.ActivatedById)</text>
+        <text>· Activated @Clock.Local(activatedAt).ToString("dd-MM-yyyy HH:mm") by @Model.NameOf(version.ActivatedById)</text>
     }
     @if (framework.IsBuiltIn)
     {
@@ -316,7 +316,7 @@ else
     {
         @* US-137 R5: the activation waits for another person (US-135) *@
         <section class="border rounded p-3 mb-3" id="pending-activation">
-            <p class="mb-2">Activation asked by @pending.RequestedBy on @pending.Request.RequestedAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm"). It waits for approval.</p>
+            <p class="mb-2">Activation asked by @pending.RequestedBy on @Clock.Local(pending.Request.RequestedAt).ToString("dd-MM-yyyy HH:mm"). It waits for approval.</p>
             @if (pending.NoOneElseMayApprove)
             {
                 <p class="small text-warning mb-2">No other member may manage frameworks, so no one can approve it yet.</p>

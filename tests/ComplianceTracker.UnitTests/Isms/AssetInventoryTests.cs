@@ -3,6 +3,7 @@ using ComplianceTracker.Application.Reports;
 using ComplianceTracker.Domain.Isms;
 using ComplianceTracker.Domain.Organizations;
 using ComplianceTracker.Domain.Users;
+using ComplianceTracker.UnitTests.Common;
 
 namespace ComplianceTracker.UnitTests.Isms;
 
@@ -151,7 +152,7 @@ public class AssetInventoryTests
         var view = new AssetsView([Line("CRM", "Confidential", null, personal: true)], 1, ClassificationScheme.Create(Organisation), new AssetFilter(),
             new Dictionary<Guid, string>(), [], [], [], true);
 
-        var report = AssetInventoryReport.Build(view, "Acme ApS", Monday);
+        var report = AssetInventoryReport.Build(view, "Acme ApS", Monday, TestClock.Danish);
 
         var row = report.Sheets.Single().Rows.Single();
         Assert.Equal("No owner", row.Cells[2]);

@@ -38,7 +38,7 @@
 <div asp-validation-summary="All" class="text-danger" role="alert"></div>
 
 <div class="d-flex flex-wrap gap-3 small mb-3" id="scope-facts">
-    <span>Version: <strong>@(scope is { Version: > 0 } ? $"{scope.Version}, approved {scope.ApprovedAt!.Value.ToLocalTime():dd-MM-yyyy} by {Model.ApprovedByName}" : "none yet")</strong></span>
+    <span>Version: <strong>@(scope is { Version: > 0 } ? $"{scope.Version}, approved {Clock.Local(scope.ApprovedAt!.Value):dd-MM-yyyy} by {Model.ApprovedByName}" : "none yet")</strong></span>
     <span>Owner: <strong>@(Model.OwnerName ?? "No owner")</strong></span>
     <span>Next review: <strong>@(scope?.NextReviewOn?.ToString("dd-MM-yyyy") ?? "Not set")</strong></span>
     <span>Projects inside: <strong>@inside of @Model.Projects.Count</strong></span>

@@ -26,9 +26,11 @@ namespace ComplianceTracker.Application.ActivityLog
         private readonly IActivityLogRepository _log;
         private readonly IProjectRepository _projects;
         private readonly IFrameworkRepository _frameworks;
+        private readonly TimeProvider _clock;
 
-        public ActivityLogQueries(CurrentMember member, IActivityLogRepository log, IProjectRepository projects, IFrameworkRepository frameworks)
+        public ActivityLogQueries(CurrentMember member, IActivityLogRepository log, IProjectRepository projects, IFrameworkRepository frameworks, TimeProvider clock)
         {
+            _clock = clock;
             _member = member;
             _log = log;
             _projects = projects;
@@ -80,8 +82,8 @@ namespace ComplianceTracker.Application.ActivityLog
                 scope == ActivityProjectScope.OneProject ? projectId : null,
                 text,
                 named.Where(s => s.Kind == "Member").Select(s => s.Id).ToList(),
-                query.From is { } from ? from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Local).ToUniversalTime() : null,
-                query.To is { } to ? to.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Local).ToUniversalTime() : null,
+                query.From is { } from ? _clock.StartOfDay(from) : null,
+                query.To is { } to ? _clock.StartOfDay(to.AddDays(1)) : null,
                 query.Actions(),
                 query.UserId,
                 query.SystemOnly,

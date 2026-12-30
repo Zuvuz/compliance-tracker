@@ -118,7 +118,7 @@ namespace ComplianceTracker.Application.Projects
             }
 
             var events = await _events.ListAsync(project.Id, cancellationToken);
-            gaps.AddRange(SecurityGaps(events, now));
+            gaps.AddRange(SecurityGaps(events, now, _clock));
             if (events.Count == 0)
             {
                 empty[GapCategory.Security] = "No security events are recorded, so no reporting deadline can be missed";
@@ -211,7 +211,7 @@ namespace ComplianceTracker.Application.Projects
         }
 
         // Security: open security events whose report is due or past due (US-073)
-        public static IEnumerable<Gap> SecurityGaps(IEnumerable<SecurityEvent> events, DateTime now)
+        public static IEnumerable<Gap> SecurityGaps(IEnumerable<SecurityEvent> events, DateTime now, TimeProvider clock)
         {
             foreach (var securityEvent in events.Where(e => e.IsOpen))
             {
@@ -226,7 +226,7 @@ namespace ComplianceTracker.Application.Projects
                             _ => "final report"
                         };
                         yield return new Gap(GapCategory.Security, $"event:{securityEvent.Id}:{report}", "unsent",
-                            securityEvent.Title, $"The {name} was due {due.ToLocalTime():dd-MM-yyyy HH:mm}", $"Send the {name} (CRA Art. 14)", GapAction.Open,
+                            securityEvent.Title, $"The {name} was due {clock.Local(due):dd-MM-yyyy HH:mm}", $"Send the {name} (CRA Art. 14)", GapAction.Open,
                             "Security events", Tab: "security-events");
                     }
                 }

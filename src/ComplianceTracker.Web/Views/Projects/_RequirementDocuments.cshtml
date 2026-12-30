@@ -104,7 +104,7 @@
             </div>
             <p class="document-summary small mb-1">@latest.Summary</p>
             <p class="small text-muted mb-1 d-flex flex-wrap align-items-center gap-2">
-                <span>Uploaded by @Model.NameOf(latest.UploadedById), @latest.UploadedAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm")</span>
+                <span>Uploaded by @Model.NameOf(latest.UploadedById), @Clock.Local(latest.UploadedAt).ToString("dd-MM-yyyy HH:mm")</span>
                 @if (canUpload)
                 {
                     @* US-177: the newest version, imported by mistake *@
@@ -129,7 +129,7 @@
                         @* R7: every version's file can be downloaded *@
                         <li class="document-version" data-version="@version.Number">
                             <a href="@Url.Action("RequirementDocumentFile", "Projects", new { id = project.Id, versionId = version.Id })">Version @version.Number</a>
-                            · @version.FileName · @Model.NameOf(version.UploadedById), @version.UploadedAt.ToLocalTime().ToString("dd-MM-yyyy")
+                            · @version.FileName · @Model.NameOf(version.UploadedById), @Clock.Local(version.UploadedAt).ToString("dd-MM-yyyy")
                             · <span class="text-muted" title="SHA-256 @version.Sha256">@version.Sha256[..12]</span>
                             @if (version.IsWithdrawn)
                             {

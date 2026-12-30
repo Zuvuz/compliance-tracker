@@ -253,6 +253,18 @@ jobs:
           echo "The web app runs as uid $uid"
           test "$uid" != "0"
 
+      - name: Installationens tidszone (US-247)
+        # Containeren er i UTC, men appen bruger indstillingen. En ukendt zone stopper appen med en besked, der nævner den.
+        run: |
+          test "$(docker compose exec -T web date +%Z)" = "UTC"
+          docker compose logs --no-color web | grep -F "Time zone of the installation: Europe/Copenhagen"
+          TIME_ZONE=Pacific/Auckland docker compose --profile full config --format json > zone.json
+          jq -e '.services.web.environment.Installation__TimeZone == "Pacific/Auckland" and .services.backup.environment.TZ == "Pacific/Auckland"' zone.json
+          if TIME_ZONE=Europe/Copenhagn timeout 60 docker compose --profile full run --rm --no-deps -T web > unknown-zone.txt 2>&1; then
+            echo "The web app started with an unknown time zone"; exit 1
+          fi
+          grep -F "Installation:TimeZone is 'Europe/Copenhagn', which is not a known time zone" unknown-zone.txt
+
       - name: Keycloak beskytter log-ind (US-089)
         run: |
           # Keycloak-stakkens admin-token, med det kodeord CI giver containeren

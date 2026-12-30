@@ -1,7 +1,6 @@
 @* US-219 R7: the members are told about the access log before it starts, in a short notice after sign-in, until each has
    read it. Ids used by the tests: #access-log-notice with #access-log-notice-starts and form#read-access-log-notice. *@
 @inject ComplianceTracker.Application.Common.CurrentMember Member
-@inject TimeProvider Clock
 @if (await Member.FindOrganizationAsync() is { AccessLogStartsOn: { } startsOn } organization
      && !Context.Request.Cookies.ContainsKey(PageVisits.NoticeCookie(organization.Id, startsOn)))
 {

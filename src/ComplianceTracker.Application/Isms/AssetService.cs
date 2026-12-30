@@ -240,7 +240,7 @@ namespace ComplianceTracker.Application.Isms
         {
             var view = await ViewAsync(filter, cancellationToken);
             var (organization, _) = await _member.RequireAsync(cancellationToken);
-            var document = AssetInventoryReport.Build(view, organization.Name, Now);
+            var document = AssetInventoryReport.Build(view, organization.Name, Now, _clock);
             return new ReportFile(AssetInventoryReport.Kind, document.Title, $"assets-{Now:yyyy-MM-dd}.xlsx",
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", _spreadsheets.ToXlsx(document));
         }

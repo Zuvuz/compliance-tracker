@@ -140,7 +140,7 @@ namespace ComplianceTracker.Application.Reports
             }
 
             var lifecycle = await _gates.LifecycleAsync(projectId, cancellationToken); // US-194
-            var document = TraceabilityReport.Build(audience, project, frameworks, NameOf, _currentUser.Identity.Name, now, facts, lifecycle);
+            var document = TraceabilityReport.Build(audience, project, frameworks, NameOf, _currentUser.Identity.Name, now, _clock, facts, lifecycle);
             return (document, project, organization, frameworks, now);
         }
 
@@ -190,7 +190,7 @@ namespace ComplianceTracker.Application.Reports
                     && ManagementPriorities.ParseFigures(snapshot.Figures) is { } figures
                     && (inPackage ? ManagementPriorities.SharesRegulations(figures, regulations) : ManagementPriorities.SameRegulations(figures, regulations)))
                 {
-                    return new LastManagementReport(snapshot.LockedAt, figures);
+                    return new LastManagementReport(DateOnly.FromDateTime(_clock.Local(snapshot.LockedAt)), figures);
                 }
             }
 
@@ -206,7 +206,7 @@ namespace ComplianceTracker.Application.Reports
             }
 
             var now = _clock.GetUtcNow().UtcDateTime;
-            var document = StatementOfApplicability.Build(found.Organization, found.Framework, found.Projects, _currentUser.Identity.Name, now);
+            var document = StatementOfApplicability.Build(found.Organization, found.Framework, found.Projects, _currentUser.Identity.Name, now, _clock);
             var header = new PdfHeader(found.Organization.Name, "Organisation", StatementOfApplicability.Title, now, _currentUser.Identity.Name);
             return (document, new ReportFile(ProjectReports.StatementOfApplicability, document.Title,
                 $"statement-of-applicability-{FrameworkSlugs.Slug(found.Organization.Name)}-{_clock.Today():yyyy-MM-dd}.pdf", "application/pdf",
@@ -236,7 +236,7 @@ namespace ComplianceTracker.Application.Reports
                 id => stories.GetValueOrDefault(id));
 
             var now = _clock.GetUtcNow().UtcDateTime;
-            var document = RiskAssessmentReport.Build(project, risks, names, _currentUser.Identity.Name, now);
+            var document = RiskAssessmentReport.Build(project, risks, names, _currentUser.Identity.Name, now, _clock);
             var header = new PdfHeader(organization.Name, project.Name, RiskAssessmentReport.Title, now, _currentUser.Identity.Name);
             return (document, new ReportFile(ProjectReports.RiskAssessment, document.Title,
                 $"risk-assessment-{FrameworkSlugs.Slug(project.Name)}-{_clock.Today():yyyy-MM-dd}.pdf", "application/pdf", _pdf.FromReport(document, header)));

@@ -26,7 +26,7 @@
                 <td class="framework-version">@version.Number</td>
                 <td class="framework-status">@Model.StatusOf(version)</td>
                 <td>@version.FileName</td>
-                <td>@version.UploadedAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm")</td>
+                <td>@Clock.Local(version.UploadedAt).ToString("dd-MM-yyyy HH:mm")</td>
                 <td>@Model.UploadedBy(version)</td>
                 @* Fingerprint of the PDF: an auditor can recalculate it to prove the file has not changed *@
                 <td><code class="small">@version.Sha256</code></td>

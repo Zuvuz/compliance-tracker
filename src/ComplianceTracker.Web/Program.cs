@@ -7,6 +7,7 @@ using ComplianceTracker.Infrastructure;
 using ComplianceTracker.Infrastructure.Persistence;
 using ComplianceTracker.Application.WorkItems;
 using ComplianceTracker.Web.Background;
+using ComplianceTracker.Web.Configuration;
 using ComplianceTracker.Web.Filters;
 using ComplianceTracker.Web.Hubs;
 using ComplianceTracker.Web.Models;
@@ -53,6 +54,15 @@ builder.AddOperationalLogging();
 
 // US-097: limits on uploads, other changes and the AI
 builder.AddRateLimits();
+
+// US-247 R1: the installation's time zone, carried by the clock. Registered before AddApplication, whose TryAdd then keeps it.
+builder.Services
+    .AddOptions<InstallationOptions>()
+    .BindConfiguration(InstallationOptions.Section)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddSingleton<TimeProvider>(provider =>
+    new InstallationClock(provider.GetRequiredService<IOptions<InstallationOptions>>().Value.Zone()));
 
 // Each layer registers its own services (US-029 R2):
 // Application = use cases, queries, activity logger and clock; Infrastructure = database and repositories
@@ -227,6 +237,10 @@ var app = builder.Build();
 
 // US-087: security headers on every response, also static files and error pages
 app.UseSecurityHeaders();
+
+// US-247: reading the setting checks it, so an unknown time zone stops the app here, before a migration changes anything
+_ = app.Services.GetRequiredService<IOptions<InstallationOptions>>().Value;
+app.Logger.LogInformation("Time zone of the installation: {TimeZone}", app.Services.GetRequiredService<TimeProvider>().LocalTimeZone.Id); // the clock in use
 
 // Locally the database is migrated when the app starts (Database:MigrateOnStartup in appsettings.Development.json),
 // so new tables from a pull exist before the first request

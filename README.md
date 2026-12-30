@@ -167,6 +167,7 @@ How it works:
 - **Keycloak:** the Docker stack has its own Keycloak, so the development Keycloak on port 8180 is not changed. Create users there with **Register**. Every user sets up a one-time password (an authenticator app) at the first sign-in, wrong passwords lock the account for a while, and passwords need at least 12 characters (US-089). A Keycloak that already runs is not changed by the realm file; see [docs/keycloak-sikkerhed.md](docs/keycloak-sikkerhed.md).
 - **Client secret:** the first start stops the web app with a message that `ClientSecret` is missing. Copy the secret from `https://keycloak.localhost:8543` → realm **compliance-tracker** → **Clients** → **compliance-tracker-web** → **Credentials** into `KEYCLOAK_CLIENT_SECRET` in `.env`, and run the command again.
 - **Database:** the Docker stack has its own database, `postgres-full`, apart from the development database on port 5433. It only accepts connections over TLS (US-084). The web app, the migrations and the backup verify its certificate (`SSL Mode=VerifyFull`), which the `certs` service makes as `certs/db.crt`. It has no port on your machine. To look inside, use `docker compose --profile full exec postgres-full psql -U postgres -d compliance_tracker`.
+- **Time zone:** the whole installation uses one time zone, Danish time (`Europe/Copenhagen`) unless `TIME_ZONE` in `.env` names another, e.g. `Europe/London` (US-247). The times you read and type and the nightly backup follow it, whatever zone the server is in. It is read at start; with an unknown name the web app stops with a message that names the setting. Outside Docker the setting is `Installation:TimeZone`.
 - **Migrations:** they run in their own container (`migrate`) before the web app starts. If a migration fails, the web app is not started; see `docker compose logs migrate`.
 - **The web app:** it requires HTTPS for both itself and Keycloak, just like in production. It runs as the non-root user `app`, and the images have no secrets in them. `https://localhost:8443/health` says whether it can reach the database.
 - **The AI (optional):** the web app looks for Ollama at `http://host.docker.internal:11434` (set `AI_BASE_URL` in `.env` to change it). Ollama must then listen on more than `127.0.0.1`.
@@ -202,7 +203,7 @@ Then open `coverage-report/index.html`. Migrations, generated files (also the Ra
 
 ## Backups
 
-With the whole system (`--profile full`), the `backup` service backs up the database (`postgres-full`) every night at 02:00 to `./backups` and keeps 30 days. To restore one:
+With the whole system (`--profile full`), the `backup` service backs up the database (`postgres-full`) every night at 02:00 (in the installation's time zone, `TIME_ZONE`) to `./backups` and keeps 30 days. To restore one:
 
 ```bash
 ./scripts/restore.sh backups/compliance_tracker_2026-10-25.dump

@@ -176,6 +176,10 @@ namespace ComplianceTracker.Specs.StepDefinitions
         // US-197: one file of the newest package, for other steps
         public Task<byte[]> PackageFileAsync(string path) => FileAsync(path);
 
+        // US-247: the newest package's activity log, whatever its period is
+        public async Task<byte[]> ActivityLogAsync()
+            => Assert.Single(await FilesAsync(), f => f.Key.StartsWith("05-activity-log-", StringComparison.Ordinal)).Value;
+
         private async Task<byte[]> FileAsync(string path)
             => (await FilesAsync()).TryGetValue(path, out var file) ? file
                 : throw new Xunit.Sdk.XunitException($"The package has no '{path}'; it has {string.Join(", ", (await FilesAsync()).Keys)}.");

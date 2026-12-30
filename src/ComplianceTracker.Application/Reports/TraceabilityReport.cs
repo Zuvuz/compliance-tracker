@@ -3,6 +3,7 @@ using ComplianceTracker.Application.Frameworks;
 using ComplianceTracker.Domain.Projects;
 using ComplianceTracker.Domain.Users;
 using System.Globalization;
+using ComplianceTracker.Application.Common;
 
 namespace ComplianceTracker.Application.Reports
 {
@@ -88,7 +89,7 @@ namespace ComplianceTracker.Application.Reports
 
         public static ReportDocument Build(
             ReportAudience audience, Project project, IReadOnlyList<FrameworkCompliance> frameworks, Func<Guid, string> nameOf,
-            string downloadedBy, DateTime at, ManagementFacts facts, Projects.ProjectLifecycle? lifecycle = null, Func<Guid?, string>? nameOf2 = null)
+            string downloadedBy, DateTime at, TimeProvider clock, ManagementFacts facts, Projects.ProjectLifecycle? lifecycle = null, Func<Guid?, string>? nameOf2 = null)
         {
             // R3: the Summary sheet
             var summary = new List<(string, string)>
@@ -97,7 +98,7 @@ namespace ComplianceTracker.Application.Reports
                 ("Lifecycle phase", lifecycle?.Summary ?? project.Phase.ToString()), // US-194 R1, R4
                 ("Regulations", string.Join(", ", frameworks.Select(f => $"{FrameworkSlugs.Short(f.Framework.Name)} v{f.Version.Number}"))),
                 ("For", Title(audience)),
-                ("Downloaded by", $"{downloadedBy}, {at.ToLocalTime():dd-MM-yyyy HH:mm}")
+                ("Downloaded by", $"{downloadedBy}, {clock.Local(at):dd-MM-yyyy HH:mm}")
             };
 
             // US-141: the management report has its own sections, most important first (R1)

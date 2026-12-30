@@ -290,7 +290,7 @@
                 <li class="locked-report border-bottom py-2" data-title="@snapshot.Title">
                     <a class="locked-report-download fw-semibold" asp-action="LockedReport" asp-route-id="@project.Id" asp-route-snapshotId="@snapshot.Id">@snapshot.Title</a>
                     <div class="small text-muted">
-                        Locked @snapshot.LockedAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm") by <span class="locked-by">@item.LockedBy@(snapshot.LockedRole is { } role ? $" ({ComplianceTracker.Domain.Users.RolePermissions.Title(role)})" : "")</span>
+                        Locked @Clock.Local(snapshot.LockedAt).ToString("dd-MM-yyyy HH:mm") by <span class="locked-by">@item.LockedBy@(snapshot.LockedRole is { } role ? $" ({ComplianceTracker.Domain.Users.RolePermissions.Title(role)})" : "")</span>
                         · <span class="locked-report-sha256 font-monospace" title="SHA-256 @snapshot.Sha256">SHA-256 @snapshot.Sha256</span>
                     </div>
                     @if (packageReports.Count > 0)
@@ -337,7 +337,7 @@
                             {
                                 @foreach (var signature in signing.Signatures)
                                 {
-                                    <span class="badge text-bg-light border me-1 report-signature" data-role="@signature.Role">Signed by @signature.Name as @ComplianceTracker.Domain.Reports.ReportSigning.Title(signature.Role) @signature.At.ToLocalTime().ToString("dd-MM-yyyy HH:mm")</span>
+                                    <span class="badge text-bg-light border me-1 report-signature" data-role="@signature.Role">Signed by @signature.Name as @ComplianceTracker.Domain.Reports.ReportSigning.Title(signature.Role) @Clock.Local(signature.At).ToString("dd-MM-yyyy HH:mm")</span>
                                 }
                                 @if (s.IsSealed)
                                 {

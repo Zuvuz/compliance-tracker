@@ -50,7 +50,7 @@ namespace ComplianceTracker.Application.ActivityLog
             ActivityLogQuery query, ActivityProjectScope scope, Guid? projectId, ActivityExportFormat format, CancellationToken cancellationToken = default)
         {
             var now = _clock.GetUtcNow().UtcDateTime;
-            var period = Period(query, DateOnly.FromDateTime(now.ToLocalTime()));
+            var period = Period(query, _clock.Today());
             var found = await _queries.AllAsync(query with { From = period.From, To = period.To, Page = 1 }, scope, projectId, MaxEntries, cancellationToken);
             if (found is null)
             {

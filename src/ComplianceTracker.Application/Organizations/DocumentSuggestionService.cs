@@ -176,7 +176,7 @@ namespace ComplianceTracker.Application.Organizations
                             .OrderByDescending(s => s.DecidedAt).FirstOrDefault() is { } earlier)
                     {
                         suggestion.NoteEarlierRejection(RejectionMemory.Note(earlier.RejectedFingerprint, Pair(c.Candidate.Requirement),
-                            organization.Users.FirstOrDefault(u => u.Id == earlier.DecidedById)?.Name ?? "Unknown", earlier.DecidedAt, earlier.RejectionReason, "document"));
+                            organization.Users.FirstOrDefault(u => u.Id == earlier.DecidedById)?.Name ?? "Unknown", earlier.DecidedAt, earlier.RejectionReason, "document", _clock));
                     }
 
                     return suggestion;

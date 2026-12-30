@@ -1,4 +1,5 @@
 using System.Globalization;
+using ComplianceTracker.Application.Common;
 using ComplianceTracker.Domain.Projects;
 using ComplianceTracker.Domain.Risks;
 using ComplianceTracker.Domain.Users;
@@ -18,7 +19,7 @@ namespace ComplianceTracker.Application.Reports
         // Names a measure's requirement or story, e.g. "CRA I.2(d)" or "[US-004] Sign in"
         public record Names(Func<Guid, string> Person, Func<Guid, string?> Requirement, Func<Guid, string?> Story);
 
-        public static ReportDocument Build(Project project, IEnumerable<Risk> risks, Names names, string madeBy, DateTime now)
+        public static ReportDocument Build(Project project, IEnumerable<Risk> risks, Names names, string madeBy, DateTime now, TimeProvider clock)
         {
             var all = risks.ToList();
             var open = Sorted(all.Where(r => r.Status != RiskStatus.Closed)).ToList();
@@ -29,7 +30,7 @@ namespace ComplianceTracker.Application.Reports
             {
                 ("Project", project.Name),
                 ("Lifecycle phase", project.Phase.ToString()),
-                ("Made", $"{now.ToLocalTime():dd-MM-yyyy HH:mm} by {madeBy}"),
+                ("Made", $"{clock.Local(now):dd-MM-yyyy HH:mm} by {madeBy}"),
                 ("Open risks", open.Count == 0 ? "None" : string.Join(", ", Enum.GetValues<RiskLevel>().Reverse()
                     .Select(l => (Level: l, Count: open.Count(r => r.Level == l))).Where(x => x.Count > 0).Select(x => $"{x.Count} {x.Level}"))),
                 ("Review due", Number(open.Count(r => r.IsReviewDue(now))))
@@ -38,17 +39,17 @@ namespace ComplianceTracker.Application.Reports
             return new ReportDocument($"{Title} – {project.Name}", summary,
             [
                 new ReportSheet(Sections[0], ["Likelihood \\ impact", "1", "2", "3", "4", "5"], -1, Criteria()),
-                new ReportSheet(Sections[1], RiskColumns, 1, open.Select(r => Row(r, names, now)).ToList()),
+                new ReportSheet(Sections[1], RiskColumns, 1, open.Select(r => Row(r, names, now, clock)).ToList()),
                 new ReportSheet(Sections[2], ["Risk", "Level", "Accepted by", "Role", "When", "Reason"], 1,
                     open.Where(r => r.Status == RiskStatus.Accepted).Select(r => new ReportRow(
                     [
                         r.Title, Level(r), r.AcceptedById is { } by ? names.Person(by) : "", r.AcceptedRole is { } role ? RolePermissions.Title(role) : "",
-                        r.AcceptedAt?.ToLocalTime().ToString("dd-MM-yyyy", CultureInfo.InvariantCulture) ?? "", r.AcceptedReason ?? ""
+                        clock.Local(r.AcceptedAt)?.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture) ?? "", r.AcceptedReason ?? ""
                     ], Style(r.Level))).ToList()),
                 new ReportSheet(Sections[3], ["Risk", "Level", "Closed", "Reason"], -1,
                     closed.Select(r => new ReportRow(
                     [
-                        r.Title, Level(r), r.ClosedAt?.ToLocalTime().ToString("dd-MM-yyyy", CultureInfo.InvariantCulture) ?? "", r.ClosedReason ?? ""
+                        r.Title, Level(r), clock.Local(r.ClosedAt)?.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture) ?? "", r.ClosedReason ?? ""
                     ], ReportStatus.Muted)).ToList())
             ]);
         }
@@ -67,7 +68,7 @@ namespace ComplianceTracker.Application.Reports
                 .ToList();
 
         // R3–R5: one open or accepted risk
-        public static ReportRow Row(Risk risk, Names names, DateTime now)
+        public static ReportRow Row(Risk risk, Names names, DateTime now, TimeProvider clock)
         {
             var measures = risk.Measures
                 .Select(m => m.RequirementId is { } requirement ? names.Requirement(requirement) : m.WorkItemId is { } story ? names.Story(story) : null)
@@ -86,8 +87,8 @@ namespace ComplianceTracker.Application.Reports
                 names.Person(risk.OwnerId),
                 string.Join("; ", measures),
                 string.Join("; ", actions),
-                risk.LastReviewedAt?.ToLocalTime().ToString("dd-MM-yyyy", CultureInfo.InvariantCulture) ?? "Never",
-                reviewDue ? "Review due" : NextReview(risk).ToLocalTime().ToString("dd-MM-yyyy", CultureInfo.InvariantCulture)
+                clock.Local(risk.LastReviewedAt)?.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture) ?? "Never",
+                reviewDue ? "Review due" : clock.Local(NextReview(risk)).ToString("dd-MM-yyyy", CultureInfo.InvariantCulture)
             ], reviewDue ? ReportStatus.Warning : Style(risk.Level));
         }
 

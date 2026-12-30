@@ -145,7 +145,7 @@
                 {
                     <tr class="activity-row">
                         @* Stored in UTC, shown in local time *@
-                        <td class="activity-time text-nowrap">@entry.OccurredAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm")</td>
+                        <td class="activity-time text-nowrap">@Clock.Local(entry.OccurredAt).ToString("dd-MM-yyyy HH:mm")</td>
                         <td class="activity-user">@Model.NameOf(entry.UserId)</td>
                         <td class="activity-action">@entry.Action</td>
                         @if (Model.IsOrganisationLog)

@@ -238,7 +238,7 @@
             @if (document.Versions.Count > 0)
             {
                 @* R3: the old versions are kept *@
-                <div class="small text-muted mt-1 earlier-versions">Earlier: @string.Join(", ", document.Versions.Select(v => $"{v.Version} ({v.ReplacedAt.ToLocalTime():dd-MM-yyyy})"))</div>
+                <div class="small text-muted mt-1 earlier-versions">Earlier: @string.Join(", ", document.Versions.Select(v => $"{v.Version} ({Clock.Local(v.ReplacedAt):dd-MM-yyyy})"))</div>
             }
 
             @if (Model.CanManage)

@@ -58,7 +58,7 @@
                             }
                         </td>
                         <td class="framework-added-by">@Model.NameOf(row.Link.AddedById)</td>
-                        <td class="framework-added-on">@row.Link.AddedAt.ToLocalTime().ToString("dd-MM-yyyy")</td>
+                        <td class="framework-added-on">@Clock.Local(row.Link.AddedAt).ToString("dd-MM-yyyy")</td>
                         <td class="text-end text-nowrap">
                             @* US-024 R4: nothing changes at end of support *@
                             @if (!project.IsClosed)
