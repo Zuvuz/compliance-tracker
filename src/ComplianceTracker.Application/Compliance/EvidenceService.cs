@@ -472,7 +472,7 @@ namespace ComplianceTracker.Application.Compliance
                 if (existing.Where(s => s.RequirementId == suggestion.RequirementId && s.Status == SuggestionStatus.Rejected).OrderByDescending(s => s.DecidedAt).FirstOrDefault() is { } earlier)
                 {
                     suggestion.NoteEarlierRejection(Ai.RejectionMemory.Note(earlier.RejectedFingerprint, Pair(suggestion.RequirementId),
-                        users.FirstOrDefault(u => u.Id == earlier.DecidedById)?.Name ?? "Unknown", earlier.DecidedAt, earlier.RejectionReason, "evidence"));
+                        users.FirstOrDefault(u => u.Id == earlier.DecidedById)?.Name ?? "Unknown", earlier.DecidedAt, earlier.RejectionReason, "evidence", _clock));
                 }
             }
 

@@ -477,7 +477,7 @@
                             <div class="row-item d-flex align-items-start gap-1">
                                 <div class="flex-grow-1">
                                     <a class="linked-story" href="@link.WorkItem.Url" target="_blank" rel="noopener noreferrer">@link.WorkItem.Title</a>
-                                    <div class="small text-muted item-source">@RequirementRows.StorySource(link, Model.NameOf)</div>
+                                    <div class="small text-muted item-source">@RequirementRows.StorySource(link, Model.NameOf, Clock)</div>
                                 </div>
                                 <span class="badge story-state @(state == "Done" ? "text-bg-success" : state == "Open" ? "text-bg-light border" : "text-bg-secondary")">@state</span>
                                 @if (link.Link.NeedsReview)
@@ -557,7 +557,7 @@
                                         <a class="evidence-title" href="@evidence.Url" target="_blank" rel="noopener noreferrer">@evidence.Title</a>
                                     }
                                     <div class="small text-muted item-source">
-                                        @RequirementRows.EvidenceSource(item, Model.NameOf)
+                                        @RequirementRows.EvidenceSource(item, Model.NameOf, Clock)
                                         @if (evidence.IsFile)
                                         {
                                             <span class="evidence-sha256" title="SHA-256 @evidence.Sha256"> · SHA-256 @(evidence.Sha256![..8])…</span>

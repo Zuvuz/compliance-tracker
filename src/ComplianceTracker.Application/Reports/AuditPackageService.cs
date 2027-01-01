@@ -105,7 +105,7 @@ namespace ComplianceTracker.Application.Reports
             var project = await _projects.GetAsync(projectId, cancellationToken) ?? throw new DomainException("Project not found");
             var compliance = await _compliance.ForProjectAsync(project.Id, cancellationToken) ?? throw new DomainException("Project not found");
 
-            var today = DateOnly.FromDateTime(_clock.GetUtcNow().UtcDateTime);
+            var today = _clock.Today(); // US-247 R7: the period's limits are local days too
             var (start, end) = Period(from, to, today);
             var chosen = compliance.Frameworks
                 .Where(f => frameworks is null || frameworks.Count == 0 || frameworks.Contains(FrameworkSlugs.Slug(f.Framework.Name)))
@@ -426,7 +426,7 @@ namespace ComplianceTracker.Application.Reports
             CancellationToken cancellationToken)
         {
             var (entries, _) = await _log.SearchAsync(new ActivityLogSearch(organization.Id, project.Id, null, [],
-                from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Local).ToUniversalTime(), to.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Local).ToUniversalTime(),
+                _clock.StartOfDay(from), _clock.StartOfDay(to.AddDays(1)),
                 null, null, false, ActivitySort.Oldest, 0, ActivityLogExportService.MaxEntries), cancellationToken);
             var subjects = new Dictionary<Guid, ActivitySubject> { [project.Id] = new("Project", project.Name, project.Id) };
             return CsvFile.Write(ActivityLogExportService.Columns, ActivityLogExportService.Rows(entries, subjects, organization.Users));

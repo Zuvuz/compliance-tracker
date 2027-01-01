@@ -11,9 +11,11 @@ namespace ComplianceTracker.Specs.StepDefinitions
     public class FourEyesStepDefinitions
     {
         private readonly WebScenario _web;
+        private readonly ScenarioClock _clock;
 
-        public FourEyesStepDefinitions(WebScenario web)
+        public FourEyesStepDefinitions(WebScenario web, ScenarioClock clock)
         {
+            _clock = clock;
             _web = web;
         }
 
@@ -70,7 +72,7 @@ namespace ComplianceTracker.Specs.StepDefinitions
             var fields = FourEyes.Hidden(form);
             fields["kind"] = "VulnerabilityNotExploited";
             fields["title"] = title;
-            fields["awareAt"] = DateTime.Now.AddHours(-1).ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture);
+            fields["awareAt"] = _clock.Shown(_clock.GetUtcNow().AddHours(-1)).ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture);
             await _web.PostFormAsync(form.GetAttribute("action")!, fields);
         }
 

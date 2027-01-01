@@ -1020,8 +1020,8 @@ namespace ComplianceTracker.Web.Controllers
 
         // ---------------------------------------------------------- Security events (US-073)
 
-        // The forms send local times (datetime-local); the domain keeps UTC
-        private static DateTime Utc(DateTime local) => DateTime.SpecifyKind(local, DateTimeKind.Local).ToUniversalTime();
+        // The forms send local times (datetime-local); the domain keeps UTC. US-247 R3: read in the installation's time zone
+        private DateTime Utc(DateTime typed) => _clock.Utc(typed);
 
         // US-135 R2
         private const string NotReportableWaits =
@@ -1193,7 +1193,7 @@ namespace ComplianceTracker.Web.Controllers
             var (scan, content) = await scans.FileAsync(projectId, scanId, cancellationToken)
                 ?? throw new Domain.Common.DomainException("Scan not found");
             var fileName = Path.ChangeExtension(scan.FileName, ".sarif");
-            await _compliance.AddEvidenceFileAsync(projectId, requirementId, $"{scan.Tool} scan {scan.ScannedAt.ToLocalTime():dd-MM-yyyy}",
+            await _compliance.AddEvidenceFileAsync(projectId, requirementId, $"{scan.Tool} scan {_clock.Local(scan.ScannedAt):dd-MM-yyyy}",
                 fileName, content, null, cancellationToken, Domain.Mappings.EvidenceSource.Scan);
             TempData["ScanImported"] = $"{scan.Tool} scan added as evidence";
             return Done();
@@ -1808,7 +1808,7 @@ namespace ComplianceTracker.Web.Controllers
 
             var check = await reports.CheckAsync(buffer.ToArray(), cancellationToken);
             TempData["FingerprintCheck"] = check.Match is { } match
-                ? $"Matches the report locked on {match.LockedAt.ToLocalTime():dd-MM-yyyy HH:mm}: {match.Title}"
+                ? $"Matches the report locked on {_clock.Local(match.LockedAt):dd-MM-yyyy HH:mm}: {match.Title}"
                 : $"Does not match any locked report (SHA-256 {check.Sha256})";
             return Done();
         }

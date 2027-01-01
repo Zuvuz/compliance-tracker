@@ -12,9 +12,11 @@ namespace ComplianceTracker.Application.Projects
         private readonly IProjectRepository _projects;
         private readonly IActivityLogRepository _log;
         private readonly CurrentMember _member;
+        private readonly TimeProvider _clock;
 
-        public ProjectQueries(IProjectRepository projects, IActivityLogRepository log, CurrentMember member)
+        public ProjectQueries(IProjectRepository projects, IActivityLogRepository log, CurrentMember member, TimeProvider clock)
         {
+            _clock = clock;
             _projects = projects;
             _log = log;
             _member = member;
@@ -50,9 +52,9 @@ namespace ComplianceTracker.Application.Projects
                 projectId,
                 text,
                 string.IsNullOrEmpty(text) ? [] : organization.Users.Where(u => u.Name.Contains(text, StringComparison.OrdinalIgnoreCase)).Select(u => u.Id).ToList(),
-                // R2: whole days in the user's local time, both included
-                query.From is { } from ? from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Local).ToUniversalTime() : null,
-                query.To is { } to ? to.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Local).ToUniversalTime() : null,
+                // R2: whole days in the installation's time zone (US-247 R7), both included
+                query.From is { } from ? _clock.StartOfDay(from) : null,
+                query.To is { } to ? _clock.StartOfDay(to.AddDays(1)) : null,
                 query.Actions(),
                 query.UserId,
                 query.SystemOnly,

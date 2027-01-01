@@ -12,11 +12,13 @@ namespace ComplianceTracker.Specs.StepDefinitions
         private const string SecondEntry = """(SELECT "Id" FROM "ActivityLog" ORDER BY "Id" OFFSET 1 LIMIT 1)""";
 
         private readonly WebScenario _web;
+        private readonly ScenarioClock _clock;
         private PostgresException? _refusal;
         private string? _brokenEntryTime;
 
-        public ActivityLogProtectionStepDefinitions(WebScenario web)
+        public ActivityLogProtectionStepDefinitions(WebScenario web, ScenarioClock clock)
         {
+            _clock = clock;
             _web = web;
         }
 
@@ -102,7 +104,7 @@ namespace ComplianceTracker.Specs.StepDefinitions
         {
             await using var db = _web.CreateDbContext();
             var entry = await db.ActivityLog.OrderBy(e => EF.Property<long>(e, "Id")).Skip(position).FirstAsync();
-            return DateTime.SpecifyKind(entry.OccurredAt, DateTimeKind.Utc).ToLocalTime().ToString("dd-MM-yyyy HH:mm");
+            return _clock.Shown(new DateTimeOffset(entry.OccurredAt, TimeSpan.Zero)).ToString("dd-MM-yyyy HH:mm");
         }
 
         private async Task TryAsync(string sql)

@@ -3,6 +3,7 @@ using ComplianceTracker.Application.Compliance;
 using ComplianceTracker.Domain.Frameworks;
 using ComplianceTracker.Domain.Mappings;
 using ComplianceTracker.Domain.WorkItems;
+using ComplianceTracker.UnitTests.Common;
 
 namespace ComplianceTracker.UnitTests.Compliance;
 
@@ -59,7 +60,7 @@ public class RequirementRowsTests
     public void A_story_says_where_it_came_from_and_who_linked_it(LinkSource source, string expected)
     {
         // Act / Assert
-        Assert.Equal(expected, RequirementRows.StorySource(Link(source), NameOf));
+        Assert.Equal(expected, RequirementRows.StorySource(Link(source), NameOf, TestClock.Danish));
     }
 
     [Fact]
@@ -69,7 +70,7 @@ public class RequirementRowsTests
         var story = WorkItem.FromDocument(Project, Guid.NewGuid(), WorkItemType.Requirement, new DocumentWorkItem("REQ-1", "Log in"), 1, Monday);
 
         // Act
-        var source = RequirementRows.StorySource(new LinkedWorkItem(RequirementLink.Create(Project, Guid.NewGuid(), story.Id, Anna, Monday), story), NameOf);
+        var source = RequirementRows.StorySource(new LinkedWorkItem(RequirementLink.Create(Project, Guid.NewGuid(), story.Id, Anna, Monday), story), NameOf, TestClock.Danish);
 
         // Assert
         Assert.Equal("Specification · linked by Anna, 02-11-2026", source);
@@ -82,15 +83,15 @@ public class RequirementRowsTests
         var link = new LinkedWorkItem(RequirementLink.Create(Project, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Monday), Story());
 
         // Act / Assert
-        Assert.Contains("linked by Unknown", RequirementRows.StorySource(link, NameOf));
+        Assert.Contains("linked by Unknown", RequirementRows.StorySource(link, NameOf, TestClock.Danish));
     }
 
     [Fact]
     public void Evidence_says_how_it_was_added()
     {
         // Act / Assert
-        Assert.Equal("Link added by Anna, 02-11-2026", RequirementRows.EvidenceSource(Item(LinkEvidence()), NameOf));
-        Assert.Equal("Uploaded by Anna, 02-11-2026", RequirementRows.EvidenceSource(Item(FileEvidence()), NameOf));
+        Assert.Equal("Link added by Anna, 02-11-2026", RequirementRows.EvidenceSource(Item(LinkEvidence()), NameOf, TestClock.Danish));
+        Assert.Equal("Uploaded by Anna, 02-11-2026", RequirementRows.EvidenceSource(Item(FileEvidence()), NameOf, TestClock.Danish));
     }
 
     [Theory]
@@ -99,7 +100,7 @@ public class RequirementRowsTests
     public void Evidence_accepted_from_a_suggestion_names_its_origin(EvidenceSourceKind kind, string expected)
     {
         // Act / Assert
-        Assert.Equal(expected, RequirementRows.EvidenceSource(Item(LinkEvidence(), kind), NameOf));
+        Assert.Equal(expected, RequirementRows.EvidenceSource(Item(LinkEvidence(), kind), NameOf, TestClock.Danish));
     }
 
     [Fact]

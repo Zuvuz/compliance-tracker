@@ -120,7 +120,7 @@
                 {
                     @* Built-in (US-006): no file and no uploader, a link to the official text instead *@
                     <td class="framework-file">–</td>
-                    <td>@current.UploadedAt.ToLocalTime().ToString("dd-MM-yyyy")</td>
+                    <td>@Clock.Local(current.UploadedAt).ToString("dd-MM-yyyy")</td>
                     <td>–</td>
                     <td>
                         <a href="@current.SourceReference" target="_blank" rel="noopener noreferrer">Official text (EUR-Lex)</a>
@@ -131,7 +131,7 @@
                 {
                     <td class="framework-file">@current.FileName</td>
                     @* Stored in UTC, shown in local time *@
-                    <td>@current.UploadedAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm")</td>
+                    <td>@Clock.Local(current.UploadedAt).ToString("dd-MM-yyyy HH:mm")</td>
                     <td>@Model.UploadedBy(current)</td>
                     <td>
                         <a class="open-pdf" asp-action="Document" asp-route-id="@current.Id">Download the file</a>

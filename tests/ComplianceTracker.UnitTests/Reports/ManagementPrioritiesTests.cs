@@ -85,7 +85,7 @@ public class ManagementPrioritiesTests
     public void A_regulation_the_locked_report_did_not_have_is_not_compared()
     {
         // Arrange
-        var last = new LastManagementReport(Monday, new Dictionary<string, int> { ["GDPR"] = 40 });
+        var last = new LastManagementReport(new DateOnly(2026, 11, 2), new Dictionary<string, int> { ["GDPR"] = 40 });
 
         // Act / Assert
         Assert.Equal("No locked report to compare with", ManagementPriorities.SinceLast(Cra, 7, last));
@@ -98,7 +98,7 @@ public class ManagementPrioritiesTests
     public void The_change_since_the_locked_report_is_shown_with_its_direction(int before, int now, string expected)
     {
         // Arrange
-        var last = new LastManagementReport(Monday, new Dictionary<string, int> { [Cra] = before });
+        var last = new LastManagementReport(new DateOnly(2026, 11, 2), new Dictionary<string, int> { [Cra] = before });
 
         // Act / Assert
         Assert.StartsWith(expected, ManagementPriorities.SinceLast(Cra, now, last));

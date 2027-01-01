@@ -299,7 +299,7 @@
                                 @* US-159 R1 *@
                                 <td class="small text-muted text-nowrap risk-linked">@((Model.RiskBacking.GetValueOrDefault(risk.Id) ?? ComplianceTracker.Application.Risks.RiskBacking.None).Text)</td>
                                 <td class="risk-status">@risk.DisplayStatus</td>
-                                <td class="small">@(risk.LastReviewedAt?.ToLocalTime().ToString("dd-MM-yyyy") ?? "never")</td>
+                                <td class="small">@(Clock.Local(risk.LastReviewedAt)?.ToString("dd-MM-yyyy") ?? "never")</td>
                             </tr>
                         }
                     </tbody>

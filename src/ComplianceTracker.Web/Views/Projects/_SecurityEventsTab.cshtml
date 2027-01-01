@@ -13,8 +13,8 @@
 @{
     var project = Model.Project;
     var canChange = await Permissions.CanChangeAsync(project, Permission.ManageRisks);
-    string Local(DateTime utc) => DateTime.SpecifyKind(utc, DateTimeKind.Utc).ToLocalTime().ToString("dd-MM-yyyy HH:mm");
-    string Input(DateTime utc) => DateTime.SpecifyKind(utc, DateTimeKind.Utc).ToLocalTime().ToString("yyyy-MM-ddTHH:mm");
+    string Local(DateTime utc) => Clock.Local(utc).ToString("dd-MM-yyyy HH:mm");
+    string Input(DateTime utc) => Clock.Local(utc).ToString("yyyy-MM-ddTHH:mm");
 }
 
 <div asp-validation-summary="All" class="text-danger" role="alert"></div>

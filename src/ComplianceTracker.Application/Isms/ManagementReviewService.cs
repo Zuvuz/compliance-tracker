@@ -185,7 +185,7 @@ namespace ComplianceTracker.Application.Isms
             var view = await ViewAsync(reviewId, cancellationToken);
             var review = view.Current ?? throw new DomainException("Review not found");
             var now = Now;
-            var document = Minutes(view, review, organization.Name, now);
+            var document = Minutes(view, review, organization.Name, now, _clock);
             var header = new PdfHeader(organization.Name, "Organisation", Title, now, _currentUser.Identity.Name);
             return new ReportFile(Kind, document.Title,
                 $"management-review-{Frameworks.FrameworkSlugs.Slug(organization.Name)}-{(review.HeldOn ?? review.PlannedOn):yyyy-MM-dd}.pdf", "application/pdf",
@@ -214,14 +214,14 @@ namespace ComplianceTracker.Application.Isms
         }
 
         // The minutes as a report: the inputs, the decisions and the actions
-        public static ReportDocument Minutes(ManagementReviewView view, ManagementReview review, string organisation, DateTime now)
+        public static ReportDocument Minutes(ManagementReviewView view, ManagementReview review, string organisation, DateTime now, TimeProvider clock)
             => new($"{Title} – {organisation}",
             [
                 ("Planned", review.PlannedOn.ToString("dd-MM-yyyy")),
                 ("Held", review.HeldOn?.ToString("dd-MM-yyyy") ?? "Not yet"),
                 ("Participants", string.Join(", ", review.Participants)),
                 ("Status", review.Status.ToString()),
-                ("Made", $"{now.ToLocalTime():dd-MM-yyyy HH:mm}")
+                ("Made", $"{clock.Local(now):dd-MM-yyyy HH:mm}")
             ],
             [
                 new ReportSheet("Inputs", ["Clause", "Input", "What the tracker found"], -1,
@@ -229,7 +229,7 @@ namespace ComplianceTracker.Application.Isms
                         l == ReviewInput.NothingToReport ? ReportStatus.Muted : ReportStatus.Normal))).ToList()),
                 new ReportSheet("Decisions and actions", ["Decision", "Action owner", "Deadline", "Done"], 3,
                     review.Decisions.Select(d => new ReportRow([d.Text, view.NameOf(d.ActionOwnerId), d.ActionDueOn?.ToString("dd-MM-yyyy") ?? "",
-                        d.HasAction ? d.ActionDoneAt is { } done ? done.ToLocalTime().ToString("dd-MM-yyyy") : "Open" : ""],
+                        d.HasAction ? d.ActionDoneAt is { } done ? clock.Local(done).ToString("dd-MM-yyyy") : "Open" : ""],
                         d.IsOpen ? ReportStatus.Warning : ReportStatus.Normal)).ToList())
             ]);
 
@@ -252,10 +252,10 @@ namespace ComplianceTracker.Application.Isms
             var context = new List<string>();
             if (scope is not null)
             {
-                context.Add(scope.Version == 0 ? "The ISMS scope is not approved yet" : $"ISMS scope version {scope.Version}, approved {scope.ApprovedAt!.Value.ToLocalTime():dd-MM-yyyy}");
+                context.Add(scope.Version == 0 ? "The ISMS scope is not approved yet" : $"ISMS scope version {scope.Version}, approved {_clock.Local(scope.ApprovedAt!.Value):dd-MM-yyyy}");
                 if (scope is { Version: > 0, ChangedSinceApproval: true })
                 {
-                    context.Add($"The scope has changed since it was approved ({scope.ChangedAt.ToLocalTime():dd-MM-yyyy})");
+                    context.Add($"The scope has changed since it was approved ({_clock.Local(scope.ChangedAt):dd-MM-yyyy})");
                 }
 
                 context.Add($"{inside.Count} of {projects.Count} projects inside the scope");

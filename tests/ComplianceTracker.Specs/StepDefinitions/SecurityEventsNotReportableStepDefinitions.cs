@@ -12,9 +12,11 @@ namespace ComplianceTracker.Specs.StepDefinitions
     public class SecurityEventsNotReportableStepDefinitions
     {
         private readonly WebScenario _web;
+        private readonly ScenarioClock _clock;
 
-        public SecurityEventsNotReportableStepDefinitions(WebScenario web)
+        public SecurityEventsNotReportableStepDefinitions(WebScenario web, ScenarioClock clock)
         {
+            _clock = clock;
             _web = web;
         }
 
@@ -113,7 +115,7 @@ namespace ComplianceTracker.Specs.StepDefinitions
             await FourEyes.ApproveAllAsync(_web);
         }
 
-        private static DateTime Local(string utc) => ClockStepDefinitions.Parse(utc).UtcDateTime.ToLocalTime();
+        private DateTime Local(string utc) => _clock.Shown(ClockStepDefinitions.Parse(utc));
 
         private async Task OpenAsync(string project = "Acme Portal")
         {

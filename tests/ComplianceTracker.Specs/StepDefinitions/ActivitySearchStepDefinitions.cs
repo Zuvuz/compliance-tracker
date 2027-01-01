@@ -25,14 +25,14 @@ namespace ComplianceTracker.Specs.StepDefinitions
         public Task GivenAnEntryWithTheDetails(string project, string details)
             => AddAsync(project, ActivityAction.EvidenceAdded, DateTime.UtcNow, details, byAnna: true);
 
-        // At noon local time, so the day is the same in every time zone the tests run in
+        // At 11:00 UTC, which is 12:00 or 13:00 the same day in Danish time
         [Given("{string} has evidence entries on {string}, {string} and {string}")]
         public async Task GivenEvidenceEntriesOn(string project, string first, string second, string third)
         {
             foreach (var day in new[] { first, second, third })
             {
-                var local = DateOnly.ParseExact(day, "dd-MM-yyyy", CultureInfo.InvariantCulture).ToDateTime(new TimeOnly(12, 0), DateTimeKind.Local);
-                await AddAsync(project, ActivityAction.EvidenceAdded, local.ToUniversalTime(), $"Evidence of {day}", byAnna: true);
+                var at = DateOnly.ParseExact(day, "dd-MM-yyyy", CultureInfo.InvariantCulture).ToDateTime(new TimeOnly(11, 0), DateTimeKind.Utc);
+                await AddAsync(project, ActivityAction.EvidenceAdded, at, $"Evidence of {day}", byAnna: true);
             }
         }
 

@@ -88,7 +88,7 @@ namespace ComplianceTracker.Application.Reports
             Add(DocumentBlockKind.Title, $"Technical documentation (draft) – {project.Name}");
             Add(DocumentBlockKind.Paragraph,
                 $"Regulation (EU) 2024/2847 (Cyber Resilience Act), Annex VII. Made from the compliance tracker on "
-                + $"{now.ToLocalTime().ToString("dd-MM-yyyy HH:mm", CultureInfo.InvariantCulture)} by {user.Name}, "
+                + $"{_clock.Local(now).ToString("dd-MM-yyyy HH:mm", CultureInfo.InvariantCulture)} by {user.Name}, "
                 + $"{organization.Name}, using version {cra.Version.Number} of the CRA in the tracker.");
             Add(DocumentBlockKind.Paragraph,
                 "This is a draft. Complete the parts marked \"To be completed\" and check every section before it is used "

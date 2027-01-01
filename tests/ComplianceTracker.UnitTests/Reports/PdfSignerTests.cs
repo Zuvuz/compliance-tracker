@@ -3,6 +3,7 @@ using System.Security.Cryptography.X509Certificates;
 using ComplianceTracker.Application.Reports;
 using ComplianceTracker.Infrastructure.Reports;
 using UglyToad.PdfPig;
+using ComplianceTracker.UnitTests.Common;
 
 namespace ComplianceTracker.UnitTests.Reports;
 
@@ -21,7 +22,7 @@ public class PdfSignerTests
     }
 
     private static byte[] Report(int rows = 3)
-        => new PdfPigReportWriter().FromReport(
+        => new PdfPigReportWriter(TestClock.Danish).FromReport(
             new ReportDocument("Traceability – Acme Portal", [("Coverage", "50 %")],
                 [new ReportSheet("CRA", ["Code", "Status"], 1, Enumerable.Range(1, rows).Select(i => new ReportRow([$"I.{i}", "Covered"], ReportStatus.Good)).ToList())]),
             new PdfHeader("Acme ApS", "Acme Portal", "Traceability", Monday, "Anna"));

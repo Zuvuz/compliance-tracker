@@ -50,7 +50,7 @@
                 })
             </div>
             <div id="verify-maker">
-                @manifest.Package · made by @(check.Signature?.Subject ?? manifest.Organisation) on @manifest.MadeAtUtc.ToLocalTime().ToString("dd-MM-yyyy") by @manifest.MadeBy
+                @manifest.Package · made by @(check.Signature?.Subject ?? manifest.Organisation) on @Clock.Local(manifest.MadeAtUtc).ToString("dd-MM-yyyy") by @manifest.MadeBy
                 @if (!check.SignatureValid)
                 {
                     <span class="text-muted">(as the manifest says; not confirmed by a signature)</span>

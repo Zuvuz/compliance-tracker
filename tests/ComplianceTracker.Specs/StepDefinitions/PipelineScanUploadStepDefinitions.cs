@@ -105,7 +105,7 @@ namespace ComplianceTracker.Specs.StepDefinitions
         public async Task ThenLastUsedToday(string name)
         {
             await OpenScansAsync(_project!);
-            Assert.StartsWith(_clock.GetUtcNow().UtcDateTime.ToLocalTime().ToString("dd-MM-yyyy"), Token(name).QuerySelector(".token-last-used")!.TextContent.Trim());
+            Assert.StartsWith(_clock.Shown(_clock.GetUtcNow()).ToString("dd-MM-yyyy"), Token(name).QuerySelector(".token-last-used")!.TextContent.Trim());
         }
 
         // R2: the next page no longer shows it

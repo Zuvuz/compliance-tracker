@@ -28,7 +28,7 @@ Keycloaks brugere ligger i Keycloaks egen volume og er ikke med. Det er de lokal
 
 | | |
 |---|---|
-| Hvornår | Hver nat kl. 02:00 (dansk tid). Når servicen starter, og dagens backup mangler, laves den med det samme. |
+| Hvornår | Hver nat kl. 02:00 i installationens tidszone (dansk tid, medmindre `TIME_ZONE` i `.env` siger andet, US-247). Når servicen starter, og dagens backup mangler, laves den med det samme. |
 | Hvor | `./backups` på værtsmaskinen, uden for database-containeren. Mappen kommer aldrig i git. |
 | Filnavn | `compliance_tracker_<åååå-mm-dd>.dump` |
 | Hvor længe | 30 dage. Ældre backupper slettes, når den nye er lavet. |

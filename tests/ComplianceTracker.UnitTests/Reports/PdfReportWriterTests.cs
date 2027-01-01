@@ -1,6 +1,7 @@
 using ComplianceTracker.Application.Reports;
 using ComplianceTracker.Infrastructure.Reports;
 using UglyToad.PdfPig;
+using ComplianceTracker.UnitTests.Common;
 
 namespace ComplianceTracker.UnitTests.Reports;
 
@@ -79,7 +80,7 @@ public class PdfReportWriterTests
     public void Every_page_has_the_header_and_page_x_of_y()
     {
         // Act
-        var pages = Pages(new PdfPigReportWriter().FromReport(Report(120), Header));
+        var pages = Pages(new PdfPigReportWriter(TestClock.Danish).FromReport(Report(120), Header));
 
         // Assert
         Assert.True(pages.Count > 1);
@@ -95,7 +96,7 @@ public class PdfReportWriterTests
     public void A_table_over_several_pages_repeats_its_header_and_loses_no_row()
     {
         // Act
-        var pages = Pages(new PdfPigReportWriter().FromReport(Report(150), Header));
+        var pages = Pages(new PdfPigReportWriter(TestClock.Danish).FromReport(Report(150), Header));
         var all = string.Join(" ", pages);
 
         // Assert
@@ -108,7 +109,7 @@ public class PdfReportWriterTests
     public void An_empty_report_still_makes_one_page()
     {
         // Act
-        var pages = Pages(new PdfPigReportWriter().FromReport(Report(0), Header));
+        var pages = Pages(new PdfPigReportWriter(TestClock.Danish).FromReport(Report(0), Header));
 
         // Assert
         Assert.Single(pages);
@@ -122,7 +123,7 @@ public class PdfReportWriterTests
         var longText = string.Join(" ", Enumerable.Repeat("requirement", 200));
 
         // Act
-        var all = string.Join(" ", Pages(new PdfPigReportWriter().FromReport(Report(1, 2, longText), Header)));
+        var all = string.Join(" ", Pages(new PdfPigReportWriter(TestClock.Danish).FromReport(Report(1, 2, longText), Header)));
 
         // Assert: every word is there
         Assert.Equal(200 * 2, all.Split(' ').Count(w => w == "requirement"));
@@ -132,7 +133,7 @@ public class PdfReportWriterTests
     public void Many_columns_are_printed_in_landscape()
     {
         // Act
-        using var document = PdfDocument.Open(new PdfPigReportWriter().FromReport(Report(3, 10), Header));
+        using var document = PdfDocument.Open(new PdfPigReportWriter(TestClock.Danish).FromReport(Report(3, 10), Header));
 
         // Assert
         var page = document.GetPage(1);
@@ -153,7 +154,7 @@ public class PdfReportWriterTests
         ]);
 
         // Act
-        var all = string.Join(" ", Pages(new PdfPigReportWriter().FromDocument(document, Header)));
+        var all = string.Join(" ", Pages(new PdfPigReportWriter(TestClock.Danish).FromDocument(document, Header)));
 
         // Assert
         Assert.Contains("1. General description", all, StringComparison.Ordinal);
@@ -165,7 +166,7 @@ public class PdfReportWriterTests
     public void Characters_the_font_cannot_show_do_not_break_the_file()
     {
         // Act
-        var all = string.Join(" ", Pages(new PdfPigReportWriter().FromReport(Report(1, 1, "Open → 🙂"), Header)));
+        var all = string.Join(" ", Pages(new PdfPigReportWriter(TestClock.Danish).FromReport(Report(1, 1, "Open → 🙂"), Header)));
 
         // Assert
         Assert.Contains("Open -> ?", all, StringComparison.Ordinal);

@@ -1,4 +1,5 @@
 using System.Globalization;
+using ComplianceTracker.Application.Common;
 using ComplianceTracker.Domain.Common;
 using ComplianceTracker.Domain.Frameworks;
 using ComplianceTracker.Domain.Mappings;
@@ -26,7 +27,7 @@ namespace ComplianceTracker.Application.Ai
         public static string Of(Risk risk) => Fingerprint.Of(risk.Title, risk.Description);
 
         // R4: e.g. "Rejected before by Bo on 03-11-2026 (NotRelevant). The evidence has changed since."
-        public static string? Note(string? rejectedFingerprint, string current, string decidedBy, DateTime? decidedAt, RejectionReason? reason, string item)
+        public static string? Note(string? rejectedFingerprint, string current, string decidedBy, DateTime? decidedAt, RejectionReason? reason, string item, TimeProvider clock)
         {
             var changed = Fingerprint.WhatChanged(rejectedFingerprint, current);
             if (changed is null)
@@ -40,7 +41,7 @@ namespace ComplianceTracker.Application.Ai
                 "requirement" => "The requirement's text has changed since.",
                 _ => $"The {item} and the requirement's text have changed since."
             };
-            var when = decidedAt?.ToLocalTime().ToString("dd-MM-yyyy", CultureInfo.InvariantCulture) ?? "?";
+            var when = clock.Local(decidedAt)?.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture) ?? "?";
             return $"Rejected before by {decidedBy} on {when}{(reason is null ? "" : $" ({reason})")}. {what}";
         }
     }

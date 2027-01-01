@@ -10,8 +10,9 @@ namespace ComplianceTracker.Application.Reports
     // longer a member of the organisation.
     public record ManagementRisk(string Title, RiskLevel Level, int Score, string Owner, bool HasOwner, DateOnly? DueOn);
 
-    // US-141 R3: the newest locked management report with the same regulations, and its coverage per regulation
-    public record LastManagementReport(DateTime LockedAt, IReadOnlyDictionary<string, int> Percents);
+    // US-141 R3: the newest locked management report with the same regulations: its day in the installation's time zone (US-247)
+    // and its coverage per regulation
+    public record LastManagementReport(DateOnly LockedOn, IReadOnlyDictionary<string, int> Percents);
 
     // US-141: what the management report shows, most important first. Pure functions, so the rules are tested on their own.
     public static class ManagementPriorities
@@ -58,7 +59,7 @@ namespace ComplianceTracker.Application.Reports
                 return inPackage ? New : NoLockedReport;
             }
 
-            var date = last.LockedAt.ToLocalTime().ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
+            var date = last.LockedOn.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
             var change = percent - before;
             return change switch
             {

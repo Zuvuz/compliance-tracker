@@ -1,3 +1,4 @@
+using ComplianceTracker.Application.Common;
 using ComplianceTracker.Application.Reports;
 
 namespace ComplianceTracker.Application.Isms
@@ -10,14 +11,14 @@ namespace ComplianceTracker.Application.Isms
         public const string Kind = "assets";
         public const string NoOwner = "No owner";
 
-        public static ReportDocument Build(AssetsView view, string organisation, DateTime now)
+        public static ReportDocument Build(AssetsView view, string organisation, DateTime now, TimeProvider clock)
             => new($"{Title} – {organisation}",
             [
                 ("Assets", view.Assets.Count.ToString()),
                 ("Without an owner", view.Assets.Count(a => !a.HasOwner).ToString()),
                 ("With personal data", view.Assets.Count(a => a.Asset.HoldsPersonalData).ToString()),
                 ("Classification scheme", string.Join(" < ", view.Scheme.Levels)),
-                ("Made", $"{now.ToLocalTime():dd-MM-yyyy HH:mm}")
+                ("Made", $"{clock.Local(now):dd-MM-yyyy HH:mm}")
             ],
             [
                 new ReportSheet("Assets", ["Asset", "Kind", "Owner", "Classification", "Personal data", "Projects", "Suppliers", "Risks", "Description"], 2,

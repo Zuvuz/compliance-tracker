@@ -37,6 +37,11 @@ namespace ComplianceTracker.Specs.StepDefinitions
         public void GivenTheKeycloakSettingIsMissing(string name)
             => _settings[$"Authentication:Keycloak:{name}"] = "";
 
+        // US-247 R1: TIME_ZONE in .env, or the environment variable Installation__TimeZone
+        [Given("the installation is set up with the time zone {string}")]
+        public void GivenTheInstallationIsSetUpWithTheTimeZone(string timeZone)
+            => _settings["Installation:TimeZone"] = timeZone;
+
         // A database that does not exist yet, on the same PostgreSQL server as the test database
         [Given("the setting {string} is on for a new database")]
         public void GivenTheSettingIsOnForANewDatabase(string setting)
@@ -123,6 +128,14 @@ namespace ComplianceTracker.Specs.StepDefinitions
             Assert.NotEmpty(await db.Database.GetAppliedMigrationsAsync());
 
             await db.Database.EnsureDeletedAsync(); // clean up the extra database
+        }
+
+        // US-247 R1: the app stopped before it migrated, so it never made the database
+        [Then("the new database was not made")]
+        public async Task ThenTheNewDatabaseWasNotMade()
+        {
+            await using var db = TestDatabase.CreateContext(_appDatabase);
+            Assert.False(await db.Database.CanConnectAsync());
         }
 
         // ---------------------------------------------------------- Helpers

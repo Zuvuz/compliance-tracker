@@ -78,7 +78,7 @@ namespace ComplianceTracker.Specs.StepDefinitions
         public async Task ThenTheFindingIsMarkedToday(string rule, string state)
         {
             await OpenTabAsync();
-            var today = _clock.GetUtcNow().ToLocalTime().ToString("dd-MM-yyyy");
+            var today = _clock.Shown(_clock.GetUtcNow()).ToString("dd-MM-yyyy");
             Assert.Equal($"{state} {today}", Finding("#closed-findings", rule).QuerySelector(".finding-state")?.TextContent.Trim());
         }
 

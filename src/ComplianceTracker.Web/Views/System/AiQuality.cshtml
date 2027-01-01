@@ -96,7 +96,7 @@
                 @foreach (var run in Model.Runs)
                 {
                     <tr class="ai-run" data-step="@run.Step">
-                        <td class="text-nowrap">@run.RunAt.ToLocalTime().ToString("dd-MM-yyyy HH:mm")</td>
+                        <td class="text-nowrap">@Clock.Local(run.RunAt).ToString("dd-MM-yyyy HH:mm")</td>
                         <td>@run.Step</td>
                         <td class="run-model"><code>@run.Model</code> <span class="small text-muted">@run.PromptVersion</span></td>
                         <td class="run-decisions">@run.Decisions</td>

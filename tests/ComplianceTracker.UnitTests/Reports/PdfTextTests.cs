@@ -1,5 +1,6 @@
 using ComplianceTracker.Application.Reports;
 using ComplianceTracker.Infrastructure.Reports;
+using ComplianceTracker.UnitTests.Common;
 
 namespace ComplianceTracker.UnitTests.Reports;
 
@@ -12,7 +13,7 @@ public class PdfTextTests
     [Fact]
     public void Every_Windows_1252_character_can_be_written_in_a_header_and_a_cell()
     {
-        var writer = new PdfPigReportWriter();
+        var writer = new PdfPigReportWriter(TestClock.Danish);
         var failed = new List<char>();
         foreach (var c in Windows1252)
         {

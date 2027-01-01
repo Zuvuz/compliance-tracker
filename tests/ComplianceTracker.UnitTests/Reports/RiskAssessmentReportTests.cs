@@ -2,6 +2,7 @@ using ComplianceTracker.Application.Reports;
 using ComplianceTracker.Domain.Projects;
 using ComplianceTracker.Domain.Risks;
 using ComplianceTracker.Domain.Users;
+using ComplianceTracker.UnitTests.Common;
 
 namespace ComplianceTracker.UnitTests.Reports;
 
@@ -20,7 +21,7 @@ public class RiskAssessmentReportTests
     private static Risk NewRisk(string title, int likelihood, int impact, DateTime? at = null)
         => Risk.Create(Portal.Id, title, null, likelihood, impact, Anna, RiskTreatment.Reduce, Anna, at ?? Monday);
 
-    private static ReportDocument Build(params Risk[] risks) => RiskAssessmentReport.Build(Portal, risks, Names, "Anna", Monday);
+    private static ReportDocument Build(params Risk[] risks) => RiskAssessmentReport.Build(Portal, risks, Names, "Anna", Monday, TestClock.Danish);
 
     private static IReadOnlyList<ReportRow> Sheet(ReportDocument document, string name) => document.Sheets.Single(s => s.Name == name).Rows;
 
@@ -53,7 +54,7 @@ public class RiskAssessmentReportTests
         risk.AddMeasure(Guid.NewGuid(), null);
         risk.AddMeasure(null, Guid.NewGuid());
 
-        var row = RiskAssessmentReport.Row(risk, Names, Monday);
+        var row = RiskAssessmentReport.Row(risk, Names, Monday, TestClock.Danish);
 
         Assert.Equal("High (12)", row.Cells[1]);
         Assert.Equal("Anna", row.Cells[6]);
@@ -67,7 +68,7 @@ public class RiskAssessmentReportTests
     {
         var risk = NewRisk("Phishing", 2, 2);
 
-        var row = RiskAssessmentReport.Row(risk, Names, Monday.AddMonths(13));
+        var row = RiskAssessmentReport.Row(risk, Names, Monday.AddMonths(13), TestClock.Danish);
 
         Assert.Equal("Review due", row.Cells[10]);
         Assert.Equal(ReportStatus.Warning, row.Status);
@@ -125,6 +126,6 @@ public class RiskAssessmentReportTests
         var risk = NewRisk("Cookie", 3, 4);
         risk.Update("Cookie", null, 3, 4, Anna, RiskTreatment.Reduce, 1, 2);
 
-        Assert.Equal("Low (1 × 2)", RiskAssessmentReport.Row(risk, Names, Monday).Cells[3]);
+        Assert.Equal("Low (1 × 2)", RiskAssessmentReport.Row(risk, Names, Monday, TestClock.Danish).Cells[3]);
     }
 }

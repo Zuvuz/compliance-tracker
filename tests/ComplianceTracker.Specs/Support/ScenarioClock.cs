@@ -7,9 +7,19 @@ namespace ComplianceTracker.Specs.Support
     public sealed class ScenarioClock : TimeProvider
     {
         private DateTimeOffset? _fixedTime;
+        private TimeZoneInfo _timeZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Copenhagen");
 
         public void SetUtcNow(DateTimeOffset time) => _fixedTime = time;
 
         public override DateTimeOffset GetUtcNow() => _fixedTime ?? base.GetUtcNow();
+
+        // US-247 R1: the installation's time zone, Danish time until a step sets another; never the machine's
+        public void SetLocalTimeZone(TimeZoneInfo zone) => _timeZone = zone;
+
+        public override TimeZoneInfo LocalTimeZone => _timeZone;
+
+        // What a page shows for a stored time. Converted here and not with the app's own rule (ClockExtensions), so the
+        // scenarios do not check the rule with itself.
+        public DateTime Shown(DateTimeOffset time) => TimeZoneInfo.ConvertTime(time, _timeZone).DateTime;
     }
 }

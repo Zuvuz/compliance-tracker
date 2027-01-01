@@ -304,15 +304,15 @@
             <span class="small text-muted w-100" id="reassessment-status" data-state="@(reassessment.IsDone ? "done" : reassessment.WaitingForAi ? "waiting-for-ai" : "pending")">
                 @if (reassessment.IsDone)
                 {
-                    <text>Assessed again after the change on @reassessment.RequestedAt.ToLocalTime().ToString("dd-MM-yyyy") (@reassessment.Reasons): @reassessment.Result</text>
+                    <text>Assessed again after the change on @Clock.Local(reassessment.RequestedAt).ToString("dd-MM-yyyy") (@reassessment.Reasons): @reassessment.Result</text>
                 }
                 else if (reassessment.WaitingForAi)
                 {
-                    <text>Assessing again after the change on @reassessment.RequestedAt.ToLocalTime().ToString("dd-MM-yyyy") is waiting for the AI</text>
+                    <text>Assessing again after the change on @Clock.Local(reassessment.RequestedAt).ToString("dd-MM-yyyy") is waiting for the AI</text>
                 }
                 else
                 {
-                    <text>Assessing again after the change on @reassessment.RequestedAt.ToLocalTime().ToString("dd-MM-yyyy") (@reassessment.Reasons)</text>
+                    <text>Assessing again after the change on @Clock.Local(reassessment.RequestedAt).ToString("dd-MM-yyyy") (@reassessment.Reasons)</text>
                 }
             </span>
         }

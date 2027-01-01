@@ -143,7 +143,7 @@
                             <td>
                                 @if (decision.ActionDoneAt is { } done)
                                 {
-                                    @done.ToLocalTime().ToString("dd-MM-yyyy")
+                                    @Clock.Local(done).ToString("dd-MM-yyyy")
                                 }
                                 else if (decision.HasAction && Model.CanChange)
                                 {

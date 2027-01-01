@@ -4,6 +4,7 @@ using ComplianceTracker.Application.Reports;
 using ComplianceTracker.Domain.Frameworks;
 using ComplianceTracker.Domain.Mappings;
 using ComplianceTracker.Domain.WorkItems;
+using ComplianceTracker.UnitTests.Common;
 
 namespace ComplianceTracker.UnitTests.Reports;
 
@@ -147,7 +148,7 @@ public class StatementOfApplicabilityTests
             Domain.Organizations.OrganizationSize.Small, new Domain.Users.UserIdentity("anna-sub", "Anna", "anna@acme.test"));
         var portal = Project("Portal", new() { ["A.8.24"] = ("No cryptography", [], []) });
 
-        var summary = StatementOfApplicability.Build(organization, Standard, [portal], "Anna", Monday).Summary.ToDictionary(s => s.Label, s => s.Value);
+        var summary = StatementOfApplicability.Build(organization, Standard, [portal], "Anna", Monday, TestClock.Danish).Summary.ToDictionary(s => s.Label, s => s.Value);
 
         Assert.Equal("2: 1 applicable, 1 not applicable", summary["Controls"]);
         Assert.Equal("0 implemented, 0 partly, 1 not implemented", summary["Implementation"]);

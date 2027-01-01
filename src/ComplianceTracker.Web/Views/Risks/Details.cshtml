@@ -105,7 +105,7 @@
         }
     </dd>
     <dt class="col-sm-3">Last reviewed</dt>
-    <dd class="col-sm-9">@(risk.LastReviewedAt?.ToLocalTime().ToString("dd-MM-yyyy") ?? "never")
+    <dd class="col-sm-9">@(Clock.Local(risk.LastReviewedAt)?.ToString("dd-MM-yyyy") ?? "never")
         @if (risk.IsReviewDue(Model.Now))
         {
             <span class="badge text-bg-danger">Review due</span>
@@ -129,7 +129,7 @@
                     }
                     @if (action.DoneAt is { } doneAt)
                     {
-                        <span class="small text-muted">Done by @Model.NameOf(action.DoneById) on @doneAt.ToLocalTime().ToString("dd-MM-yyyy")</span>
+                        <span class="small text-muted">Done by @Model.NameOf(action.DoneById) on @Clock.Local(doneAt).ToString("dd-MM-yyyy")</span>
                     }
                 </div>
                 @if (action.Links.Count > 0)
@@ -573,7 +573,7 @@
             @foreach (var entry in Model.History)
             {
                 <li class="risk-history-entry border-bottom py-1" data-kind="@entry.Kind">
-                    <span class="text-muted">@entry.At.ToLocalTime().ToString("dd-MM-yyyy HH:mm") · @(entry.UserId is null ? "The system" : Model.NameOf(entry.UserId))</span>
+                    <span class="text-muted">@Clock.Local(entry.At).ToString("dd-MM-yyyy HH:mm") · @(entry.UserId is null ? "The system" : Model.NameOf(entry.UserId))</span>
                     · <strong>@entry.Kind</strong>@(entry.What.Length > 0 ? ": " : "")<span class="risk-history-what">@entry.What</span>
                 </li>
             }
